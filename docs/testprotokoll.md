@@ -53,9 +53,15 @@ inställningar efter testerna. LCD-texten ändrades tillfälligt under drift.
   därför inte beskrivas som 100 ms.
 - **LCD.** Vi har inte testat alla möjliga värden, nationella tecken,
   automatisk knappupprepning eller vad som händer vid omstart.
-- **Nästa programvarusteg.** En möjlig tjänst kan hålla reda på båda
-  ljuskällorna, tända LCD:n vid knapptryckning och släcka den efter
-  inaktivitet utan att ändra statusdioden. Ingen sådan tjänst är installerad.
+
+## Första provkörningen av tjänsten
+
+PowerPC-programmet kördes tillfälligt från /tmp. Panelen kvitterade samtliga
+fyra sidor och återgången till startsidan. Givarna visade 45 °C, fläkten
+1 826 RPM och PWM 33 %. UCI läste konfigurationen och programmet avslutades
+normalt med SIGTERM. Under ett separat manuellt test registrerades inga
+knapptryckningar. Navigering i tjänsten är hittills testad med en simulerad
+panel. Ingen permanent installation eller uppstart via procd har testats.
 
 ## Separat spår från samma undersökning
 

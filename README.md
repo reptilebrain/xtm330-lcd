@@ -1,8 +1,23 @@
 # xtm330-lcd
 
-Serial front-panel protocol for the **WatchGuard XTM 330 (NC5AE7)** running
-OpenWrt. Tested on one unit on 2026-12-13. This project contains field notes
-and an offline packet checker. It installs nothing on the router.
+LCD service for the **WatchGuard XTM 330 (NC5AE7)** running OpenWrt.
+The C daemon drives both display rows, reads the arrow keys and controls
+the backlight. Includes a procd init script, UCI settings and offline tests.
+The first hardware trial used one unit running OpenWrt 25.12.5.
+
+**[Build, try and install](docs/service.md)** · Right/down advance one page.
+Left/up go back. Pages wrap in either direction.
+
+| Page | Live data |
+| --- | --- |
+| Home | Model and OpenWrt version |
+| Cooling | Two temperatures, fan RPM and PWM duty |
+| Network | WAN and LAN IPv4 addresses |
+| System | CPU usage, RAM usage and uptime |
+
+Pages rotate every 10 seconds. A key press lights the display and keeps
+the selected page visible for 30 seconds. The indicator defaults to off.
+The service only reads fan sensors and leaves fan control to the existing driver.
 
 **Svenska** · [Testprotokoll och slutsatser](docs/testprotokoll.md)
 
