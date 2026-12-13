@@ -21,7 +21,7 @@ Pages rotate every 10 seconds. A key press lights the display and keeps
 the selected page visible for 30 seconds. The indicator defaults to off.
 The service only reads fan sensors and leaves fan control to the existing driver.
 
-**Svenska** · [Användarguide](docs/anvandarguide.md) · [Testprotokoll och slutsatser](docs/testprotokoll.md)
+[User guide](docs/user-guide.md) · [Hardware test report](docs/test-report.md)
 
 ## What works
 
@@ -42,7 +42,7 @@ The LCD text remains readable with ambient light.
 2. Run `python3 tools/frames.py` on a workstation to validate captured frames
    and print example packets. Only the Python standard library is required.
    The checker never opens a serial port.
-3. Compare results with the [bench log](docs/testprotokoll.md) and
+3. Compare results with the [bench log](docs/test-report.md) and
    [source references](docs/sources.md).
 
 The tested UART is **/dev/ttyS1, 19200 baud, 8N1**. Leave the system console

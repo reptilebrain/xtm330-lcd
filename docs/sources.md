@@ -1,6 +1,6 @@
 # Evidence and references
 
-The [test log](testprotokoll.md) records observations from one NC5AE7.
+The [test log](test-report.md) records observations from one NC5AE7.
 Panel responses and visual observations take precedence over names in
 other devices' drivers. The source below was consulted separately from
 the read-only inspection of the unit's own U-Boot image.
