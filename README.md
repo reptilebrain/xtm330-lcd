@@ -26,9 +26,9 @@ Reserve **/dev/ttyS1** for the panel and leave the **/dev/ttyS0** console alone.
 
 ## Quick installation
 
-**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [OpenWrt APK (0.8.0-r1)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk.sha256) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r1)
+**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r2)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r2)
 
-Unsigned APK. Tested during a supervised migration on OpenWrt 25.12.5. Fresh APK installation and upgrades remain unverified on hardware. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+Verify the HardHQ public key and signature first. This signed revision has not been installed on hardware. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
 
 ### Manual alternative
 

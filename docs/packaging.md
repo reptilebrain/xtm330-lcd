@@ -26,15 +26,28 @@ verified on hardware. The installation and removal examples below are for superv
 
 ## Download and verify
 
-**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [OpenWrt APK (0.8.0-r1)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk.sha256) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r1)
+**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r2)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r2)
 
-Save both files from this release in the same directory. On a Linux workstation, run the following command and check for `OK` before transferring either file.
+Save the APK, its SHA-256 file and the public PEM from **the same release**.
+This signed revision has been tested with the SDK only. Older unsigned
+releases and unsigned CI artifacts cannot pass these signature checks.
+
+Confirm the SHA-256 of the exact PEM file over a separate trusted channel
+before using it. A fingerprint served alongside the download alone cannot
+establish trust. The expected file hash is `c7eb159208e72f317b6b1832db1618d6720f9402e71c4a45dc08dc1e9db8c6b8`.
+
+In a private directory on Linux with APK Tools 3, run the following in a
+fresh shell. Stop on any error. The temporary directory contains only the
+verified public key. No permanent trust store changes are needed.
 
 ```sh
-sha256sum -c xtm330-lcd-0.8.0-r1.apk.sha256
+set -eu
+keys=$(mktemp -d)
+cp hardhq-xtm330-2026.pem "$keys/"
+echo "c7eb159208e72f317b6b1832db1618d6720f9402e71c4a45dc08dc1e9db8c6b8  $keys/hardhq-xtm330-2026.pem" | sha256sum -c -
+test "$(sha256sum xtm330-lcd-0.8.0-r2.apk)" = "$(cat xtm330-lcd-0.8.0-r2.apk.sha256)"
+apk --keys-dir "$keys" verify ./xtm330-lcd-0.8.0-r2.apk
 ```
-
-Stop if verification fails. The release is unsigned. A matching checksum detects corruption but cannot authenticate the publisher. Review the source independently. Other builds of the same version can differ, so always use the matching checksum.
 
 The [hardware test](#verification-status) covered migration on one device with LuCI 0.8.0-r2, LCD 0.8.0-r1 and fan 0.1.0-r1. For an existing manual installation, [review the migration precautions](#existing-manual-installations) before making changes. For a supervised package trial, follow the [clean-device procedure](#clean-device-trial-unverified). The manual guide above remains an alternative for a fresh setup. Keep the APK and checksum off the router for recovery.
 
@@ -46,7 +59,7 @@ findutils, Python 3, tar and zstd. Run from the repository root on a revision co
 ```sh
 ./packaging/build.sh
 cd dist
-sha256sum -c xtm330-lcd-0.8.0-r1.apk.sha256
+sha256sum -c xtm330-lcd-0.8.0-r2.apk.sha256
 ```
 
 The script verifies the pinned OpenWrt SDK archive before extraction,
@@ -57,9 +70,10 @@ The GitHub Actions test job uploads the APK and checksum. The checksum
 detects corruption. Verify the source and build independently before
 trusting an unsigned package. Never install artifacts from unreviewed PRs.
 
-For an experimental signed build, set `APK_SIGN_KEY` to an absolute path to a private APK
-signing key outside the checkout. Install the matching trusted public key
-on the router separately. CI builds are unsigned.
+For local tests only, set `APK_SIGN_KEY` to an absolute path outside the
+checkout (mode 0600). OpenSSL derives the public key for verification.
+Leave this variable unset for CI and release builds. The [release procedure](../CONTRIBUTING.md#publish-an-openwrt-release)
+signs a verified candidate separately. Keep the private key off GitHub.
 
 ## Clean-device trial (unverified)
 
@@ -72,15 +86,27 @@ Never install an APK over a manual installation. Review the [migration precautio
 If the package manager reports a non-repository package, keep a copy
 off-device and use `--force-non-repository` only for the verified local APK.
 
-Transfer the APK and matching checksum to `/tmp` over SSH. Before installing, simulate the transaction by adding `--simulate` after `apk add` in the command below. Stop on errors or unexpected changes. Check
-the device model and confirm a recovery plan, then run these commands on the router for an independently verified unsigned release or local build. Omit `--allow-untrusted` for trusted
-signed builds.
+Use a private temporary directory on the router. Transfer all three
+files there over SSH and change into that directory. Confirm all dependencies
+are already installed and keep recovery access available. In a fresh shell
+run the checks below. Inspect the simulated transaction and stop on any
+unexpected change. Never use `--allow-untrusted` with these releases.
 
 ```sh
-cd /tmp
-test "$(cat /tmp/sysinfo/model)" = 'WatchGuard XTM 330 (NC5AE7)' &&
-    sha256sum -c xtm330-lcd-0.8.0-r1.apk.sha256 &&
-    apk add --allow-untrusted ./xtm330-lcd-0.8.0-r1.apk
+set -eu
+test "$(cat /tmp/sysinfo/model)" = 'WatchGuard XTM 330 (NC5AE7)'
+keys=$(mktemp -d)
+cp hardhq-xtm330-2026.pem "$keys/"
+echo "c7eb159208e72f317b6b1832db1618d6720f9402e71c4a45dc08dc1e9db8c6b8  $keys/hardhq-xtm330-2026.pem" | sha256sum -c -
+test "$(sha256sum xtm330-lcd-0.8.0-r2.apk)" = "$(cat xtm330-lcd-0.8.0-r2.apk.sha256)"
+apk --keys-dir "$keys" verify ./xtm330-lcd-0.8.0-r2.apk
+apk --keys-dir "$keys" --no-network add --simulate ./xtm330-lcd-0.8.0-r2.apk
+```
+
+Only after a successful review, in the same shell:
+
+```sh
+apk --keys-dir "$keys" --no-network add ./xtm330-lcd-0.8.0-r2.apk
 /etc/init.d/xtm330-lcd status
 ```
 

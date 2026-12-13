@@ -23,7 +23,7 @@ root="$tmp/root"
 mkdir -p "$root/lib/apk/packages"
 name=xtm330-lcd
 service=xtm330-lcd
-version=0.8.0-r1
+version=0.8.0-r2
 arch=powerpc_8548
 description="WatchGuard XTM 330 LCD and keypad service"
 deps="libc"
@@ -50,11 +50,20 @@ for hook in packaging/hooks/*; do
     set -- "$@" --script "${hook##*/}:$hook"
 done
 if [ -n "${APK_SIGN_KEY:-}" ]; then
+    case "$APK_SIGN_KEY" in /*) ;; *) echo "Use an absolute key path" >&2; exit 1 ;; esac
+    case "$(realpath "$APK_SIGN_KEY")" in "$PWD"/*) echo "Keep keys outside the checkout" >&2; exit 1 ;; esac
+    test "$(stat -Lc %a "$APK_SIGN_KEY")" = 600
+    mkdir "$tmp/keys"
+    openssl pkey -in "$APK_SIGN_KEY" -pubout -out "$tmp/keys/build.pem"
     set -- "$@" --sign-key "$APK_SIGN_KEY"
 fi
 export STAGING_DIR_HOST="$sdk/staging_dir/host"
 "$STAGING_DIR_HOST/bin/fakeroot" -- sh -ec 'chown -R 0:0 "$0"; exec "$@"' "$root" "$@"
-"$apk" --allow-untrusted verify "$tmp/$file"
+if [ -n "${APK_SIGN_KEY:-}" ]; then
+    "$apk" --keys-dir "$tmp/keys" verify "$tmp/$file"
+else
+    "$apk" --allow-untrusted verify "$tmp/$file"
+fi
 "$apk" --allow-untrusted adbdump --format json "$tmp/$file" > "$tmp/meta.json"
 python3 packaging/test.py "$tmp/meta.json"
 
