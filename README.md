@@ -1,7 +1,7 @@
 # xtm330-lcd
 
 [![CI](https://github.com/reptilebrain/xtm330-lcd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/reptilebrain/xtm330-lcd/actions/workflows/ci.yml)
-[![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-c8102e)](src/xtm330-lcd.c)
+[![Latest release](https://img.shields.io/github/v/release/reptilebrain/xtm330-lcd)](https://github.com/reptilebrain/xtm330-lcd/releases/latest)
 ![Tested on OpenWrt 25.12.5](https://img.shields.io/badge/OpenWrt-25.12.5-0072bc?logo=openwrt&logoColor=white)
 [![MIT License](https://img.shields.io/badge/license-MIT-238636)](LICENSE)
 
@@ -26,11 +26,11 @@ Reserve **/dev/ttyS1** for the panel and leave the **/dev/ttyS0** console alone.
 
 ## Quick installation
 
-**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [OpenWrt APK (0.8.0-r1)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk) · [SHA256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk.sha256) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r1)
+**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [OpenWrt APK (0.8.0-r1)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk.sha256) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r1)
 
-Unsigned package for supervised testing on OpenWrt 25.12.5. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+Unsigned APK. Tested during a supervised migration on OpenWrt 25.12.5. Fresh APK installation and upgrades remain unverified on hardware. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
 
-### Manual installation
+### Manual alternative
 
 1. On x86-64 Linux, [check the prerequisites](docs/service.md#build-and-test) and run `make test`.
 2. Run `./tools/build-openwrt.sh "$HOME/.cache/xtm330-lcd"` to build the PowerPC binary.
@@ -40,6 +40,8 @@ Unsigned package for supervised testing on OpenWrt 25.12.5. Do not install over 
 
 | Guide | What it covers |
 | --- | --- |
+| [OpenWrt packages](docs/packaging.md) | Verify, install, migrate or remove an APK |
+| [Compatibility and distribution](https://github.com/reptilebrain/luci-app-xtm330/blob/main/docs/distribution.md) | Tested versions, lifecycle checks and proposed signed feed |
 | [User guide](docs/user-guide.md) | Navigate, change settings and troubleshoot the panel |
 | [Service guide](docs/service.md) | Build, install, configure UCI and call the local API |
 | [Wire protocol](docs/protocol.md) | UART settings, frame checks, key reports and lights |
