@@ -1,8 +1,8 @@
 # Running xtm330-lcd
 
-**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [OpenWrt APK (0.8.0-r1)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk.sha256) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r1)
+**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r2)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r2)
 
-Unsigned package for supervised testing on OpenWrt 25.12.5. Fresh APK installation and upgrades remain unverified on hardware. Do not install over manual files. [Verify the APK](packaging.md#download-and-verify) and read the [migration precautions](packaging.md#existing-manual-installations) before the [installation trial](packaging.md#clean-device-trial-unverified). The manual steps below are an alternative.
+Verify the HardHQ public key and signature first. This signed revision has not been installed on hardware. Do not install over manual files. [Verify the APK](packaging.md#download-and-verify) and read the [migration precautions](packaging.md#existing-manual-installations) before the [installation trial](packaging.md#clean-device-trial-unverified). The manual steps below are an alternative.
 
 For a manual installation, run workstation commands from the repository root.
 Do not overwrite files managed by APK.

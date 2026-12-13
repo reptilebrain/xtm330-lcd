@@ -50,16 +50,24 @@ git tag -a "$tag" -m "Release $tag" origin/main
 git push origin "refs/tags/$tag"
 ```
 
-Push one new tag at a time. CI tests the tagged commit, builds the unsigned
-APK and checks the filename and SHA256 before publishing both files on
-[GitHub Releases](https://github.com/reptilebrain/xtm330-lcd/releases). No personal token is needed in CI.
-Branch pushes and PRs cannot trigger the release job.
+Push one new tag at a time. CI has read-only access. It tests a disposable
+signature and produces an unsigned candidate. A tag alone does not publish.
+After the tag run succeeds, use a reviewed checkout at the tagged main tip
+on the signing host with Bash, GitHub CLI, jq, OpenSSL and the build tools.
+Keep the unencrypted RSA private key in a private directory outside the
+checkout, owned by the signer with mode 0600. Keep an encrypted offline
+backup. Never upload this key or provide it to CI.
 
-Check the release assets and run `sha256sum -c xtm330-lcd-1.2.3-r1.apk.sha256`
-with the actual version. Keep versioned download links and commands in
-the README and guides paired with the same published build. Update those
-examples in a follow-up PR when appropriate. The latest release link
-follows GitHub automatically.
+```sh
+./packaging/publish.sh "$tag" /absolute/path/to/signing.key
+```
+
+The publisher downloads the successful tag build, compares its metadata
+(including file hashes and hooks) with a clean build, signs a copy and
+requires verification with the committed public key. It publishes the APK,
+its final checksum and the public PEM. Recheck all three downloads using the
+[installation guide](docs/packaging.md#download-and-verify). Update pinned
+examples for each new revision and communicate the fingerprint separately.
 
 If a run fails, inspect the logs and check for a draft or published release
 before retrying. Never move a published tag or replace its assets. For a
