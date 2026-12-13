@@ -226,4 +226,34 @@ rows and the page changed from 1 to 3.
 These checks did not cover a clean image, boot with only one component,
 an authenticated browser session or physical panel interaction.
 
+## Individual signed upgrade on 2026-12-13
+
+On one WatchGuard XTM 330 (NC5AE7) running OpenWrt 25.12.5, the operator
+backed up the system and tested `xtm330-lcd` 0.8.0-r2 to 0.8.0-r3
+twice. Before each trial, only this package was downgraded to 0.8.0-r2.
+Each offline transaction was simulated first. The published APKs passed
+SHA-256 and signature checks with the router's default trust store.
+No package removal, force option, signature bypass or reboot was needed.
+APK reported only missing offline index warnings.
+
+| State of `xtm330-lcd` before upgrade | Observed after upgrade |
+| --- | --- |
+| Running, autostart enabled | The process restarted with a new ID and autostart remained enabled. Panel RPC reported the LCD online. |
+| Stopped, autostart disabled | Both checks found no process and autostart remained disabled. LuCI detected the installed LCD component while panel RPC reported it offline. |
+
+The LuCI history process kept the same ID and continued collecting samples.
+The operator then manually enabled and started `xtm330-lcd`.
+All 17 configuration hashes matched at every checkpoint. No unrelated
+package changed.
+
+After both packages returned to normal operation, history advanced and
+the panel changed pages. The 174-package inventory, APK world entries,
+hook IDs, 26 package file hashes, public keys, startup links, seven port
+link states and speeds, and both fan tables matched the baseline.
+PWM stayed at 84 with no alarm at the sampled checkpoints.
+
+These trials did not cover a stopped service with autostart enabled,
+an authenticated browser session, physical keypad checks or an individual
+fan package upgrade.
+
 [Back to the documentation index](../README.md#documentation)
