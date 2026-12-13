@@ -96,3 +96,7 @@ command and 0 for a physical button.
 [luci-app-xtm330](https://github.com/reptilebrain/luci-app-xtm330) uses
 this interface from version 0.3.0. Restart the service after upgrading the
 binary. Run `make test` to exercise the socket with a simulated serial panel.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the pull request workflow.
