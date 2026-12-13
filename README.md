@@ -28,7 +28,7 @@ Reserve **/dev/ttyS1** for the panel and leave the **/dev/ttyS0** console alone.
 
 **[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r3)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/xtm330-lcd-0.8.0-r3.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/xtm330-lcd-0.8.0-r3.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r3)
 
-Verify the HardHQ public key and signature first. The [reinstallation test](docs/test-report.md#direct-start-on-reinstallation) used a locally signed 0.8.0-r3 candidate. Clean installation remains untested. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+Verify the HardHQ public key and signature first. [Hardware checks](docs/test-report.md#published-apks-on-2026-12-13) covered 0.8.0-r3 running alone and a reboot with all three published packages installed. Clean installation remains untested. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
 
 ### Manual alternative
 
