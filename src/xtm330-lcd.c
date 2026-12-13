@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/file.h>
+#include <sys/statvfs.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -87,13 +88,79 @@ static uint16_t crc(const unsigned char *p, size_t n)
     return c ^ 0xffff;
 }
 
+#ifndef MENU_IDLE_MS
+#define MENU_IDLE_MS 30000
+#endif
+
+enum item {
+    ROOT, OVERVIEW, NETWORK, SYSTEM, COOLING, DISPLAY, ABOUT,
+    WAN, LAN, PORTS, TRAFFIC, CPU, UPTIME, STORAGE,
+    TEMPS, FAN, PWM, BACKLIGHT, ROTATION, STATUS_LED,
+    PORT0, PORT1, PORT2, PORT3, PORT4, PORT5, PORT6
+};
+
+struct entry { const char *name; int first, last, parent; };
+#define LEAF(label, group) { label, 0, 0, group }
+static const struct entry tree[] = {
+    [ROOT] = {"Main menu", OVERVIEW, ABOUT, ROOT},
+    [OVERVIEW] = LEAF("Overview", ROOT),
+    [NETWORK] = {"Network", WAN, TRAFFIC, ROOT},
+    [SYSTEM] = {"System", CPU, STORAGE, ROOT},
+    [COOLING] = {"Cooling", TEMPS, PWM, ROOT},
+    [DISPLAY] = {"Display", BACKLIGHT, STATUS_LED, ROOT},
+    [ABOUT] = LEAF("About", ROOT),
+    [WAN] = LEAF("WAN", NETWORK), [LAN] = LEAF("LAN", NETWORK),
+    [PORTS] = {"Ports", PORT0, PORT6, NETWORK},
+    [TRAFFIC] = LEAF("WAN traffic", NETWORK),
+    [CPU] = LEAF("CPU & RAM", SYSTEM), [UPTIME] = LEAF("Uptime", SYSTEM),
+    [STORAGE] = LEAF("Storage", SYSTEM),
+    [TEMPS] = LEAF("Temperatures", COOLING), [FAN] = LEAF("Fan speed", COOLING),
+    [PWM] = LEAF("PWM", COOLING), [BACKLIGHT] = LEAF("Backlight", DISPLAY),
+    [ROTATION] = LEAF("Rotation", DISPLAY), [STATUS_LED] = LEAF("Status LED", DISPLAY),
+    [PORT0] = LEAF("Port 0", PORTS), [PORT1] = LEAF("Port 1", PORTS),
+    [PORT2] = LEAF("Port 2", PORTS), [PORT3] = LEAF("Port 3", PORTS),
+    [PORT4] = LEAF("Port 4", PORTS), [PORT5] = LEAF("Port 5", PORTS),
+    [PORT6] = LEAF("Port 6", PORTS)
+};
+
+static int in_menu, cursor, detail;
+static int64_t traffic_at;
+static void navigate(int k)
+{
+    if (!in_menu) {
+        if (k == 8) {
+            in_menu = 1;
+            cursor = OVERVIEW;
+            detail = 0;
+        } else if (k != 4) {
+            step(k == 1 ? -1 : 1);
+        }
+        return;
+    }
+    int group = tree[cursor].parent;
+    if (k == 4) {
+        if (detail) detail = 0;
+        else if (group == ROOT) in_menu = 0;
+        else cursor = group;
+    } else if (k == 8) {
+        if (tree[cursor].first) cursor = tree[cursor].first;
+        else detail = 1;
+    } else {
+        cursor += k == 1 ? -1 : 1;
+        if (cursor > tree[group].last) cursor = tree[group].first;
+        if (cursor < tree[group].first) cursor = tree[group].last;
+        if (tree[cursor].first) detail = 0;
+    }
+    if (!detail || cursor != TRAFFIC) traffic_at = 0;
+}
+
 static void key(unsigned char k, int remote)
 {
     if (k != 1 && k != 2 && k != 4 && k != 8) return;
     last_key = k;
     remote_key = remote;
     key_at = now();
-    step((k == 1 || k == 4) ? -1 : 1);
+    navigate(k);
     light = 1;
     dark_at = now() + timeout * 1000;
     rotate_at = now() + (timeout > interval ? timeout : interval) * 1000;
@@ -218,10 +285,152 @@ static void sample(char cpu[8], char ram[8])
         snprintf(ram, 8, "%u%%", (unsigned)(100LL*(total-avail)/total) % 101);
 }
 
+static int counter(const char *dir, unsigned long long *value)
+{
+    char path[128];
+    if (strchr(wan, '/') || strlen(wan) >= 16) return 0;
+    snprintf(path, sizeof(path), "/sys/class/net/%s/statistics/%s_bytes", wan, dir);
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    int ok = fscanf(f, "%llu", value) == 1;
+    fclose(f);
+    return ok;
+}
+
+static void traffic(char a[80], char b[80])
+{
+    static unsigned long long last_rx, last_tx;
+    unsigned long long rx, tx;
+    int64_t t = now();
+    strcpy(a, "WAN traffic");
+    if (!counter("rx", &rx) || !counter("tx", &tx)) {
+        strcpy(b, "Unavailable");
+        traffic_at = 0;
+        return;
+    }
+    if (traffic_at && t > traffic_at && rx >= last_rx && tx >= last_tx) {
+        snprintf(a, 80, "RX %llu kbit/s", (rx-last_rx)*8/(t-traffic_at));
+        snprintf(b, 80, "TX %llu kbit/s", (tx-last_tx)*8/(t-traffic_at));
+    } else strcpy(b, "Sampling...");
+    traffic_at = t;
+    last_rx = rx;
+    last_tx = tx;
+}
+
+static void port_info(int n, char a[80], char b[80])
+{
+    char path[80], duplex[10] = "--";
+    snprintf(a, 80, "Port %d", n);
+    snprintf(path, sizeof(path), "/sys/class/net/port%d/carrier", n);
+    long link = number(path);
+    if (link != 1) {
+        strcpy(b, link == 0 ? "No link" : "Unavailable");
+        return;
+    }
+    snprintf(path, sizeof(path), "/sys/class/net/port%d/speed", n);
+    long speed = number(path);
+    snprintf(path, sizeof(path), "/sys/class/net/port%d/duplex", n);
+    FILE *f = fopen(path, "r");
+    if (f) {
+        if (fscanf(f, "%9s", duplex) != 1) strcpy(duplex, "--");
+        fclose(f);
+    }
+    if (speed > 0) snprintf(b, 80, "%ld Mbit/s %s", speed, duplex);
+    else strcpy(b, "Link up");
+}
+
+static void menu_rows(char a[80], char b[80], const char *cpu, const char *ram)
+{
+    const struct entry *item = &tree[cursor], *group = &tree[item->parent];
+    if (!detail) {
+        snprintf(a, 80, "%s  %d/%d", group->name, cursor-group->first+1, group->last-group->first+1);
+        snprintf(b, 80, "> %s", item->name);
+        return;
+    }
+    strcpy(a, item->name);
+    strcpy(b, "Unavailable");
+    switch (cursor) {
+    case OVERVIEW: {
+        long t5 = number(SENSOR "temp5_input"), t6 = number(SENSOR "temp6_input");
+        long rpm = number(SENSOR "fan1_input");
+        if (t5 >= 0 && t6 >= 0) snprintf(a, 80, "Temp %ld C / %ld C", t5/1000, t6/1000);
+        if (rpm >= 0) snprintf(b, 80, "Fan %ld RPM", rpm);
+        break;
+    }
+    case WAN: case LAN:
+        snprintf(a, 80, "%s %.15s", item->name, cursor == WAN ? wan : lan);
+        address(cursor == WAN ? wan : lan, b);
+        break;
+    case TRAFFIC: traffic(a, b); break;
+    case CPU:
+        snprintf(a, 80, "CPU %s", cpu);
+        snprintf(b, 80, "RAM %s", ram);
+        break;
+    case UPTIME: {
+        long t = number("/proc/uptime");
+        if (t >= 0) snprintf(b, 80, "%ldd %02ld:%02ld:%02ld", t/86400,t/3600%24,t/60%60,t%60);
+        break;
+    }
+    case STORAGE: {
+        struct statvfs fs;
+        strcpy(a, "Overlay used / total");
+        if (statvfs("/overlay", &fs) == 0 && fs.f_blocks >= fs.f_bfree) {
+            unsigned long long unit = fs.f_frsize;
+            snprintf(b, 80, "%llu / %llu MiB", (fs.f_blocks-fs.f_bfree)*unit/1048576,
+                     fs.f_blocks*unit/1048576);
+        }
+        break;
+    }
+    case TEMPS: {
+        long t5 = number(SENSOR "temp5_input"), t6 = number(SENSOR "temp6_input");
+        strcpy(a, "Temp 5: --");
+        strcpy(b, "Temp 6: --");
+        if (t5 >= 0) snprintf(a, 80, "Temp 5: %ld C", t5/1000);
+        if (t6 >= 0) snprintf(b, 80, "Temp 6: %ld C", t6/1000);
+        break;
+    }
+    case FAN: {
+        long rpm = number(SENSOR "fan1_input"), alarm = number(FAN_ALARM);
+        if (rpm >= 0) snprintf(a, 80, "Fan 1: %ld RPM", rpm);
+        strcpy(b, alarm == 1 ? "Alarm active" : alarm == 0 ? "Alarm clear" : "Alarm unavailable");
+        break;
+    }
+    case PWM: {
+        long value = number(SENSOR "pwm1");
+        strcpy(a, "PWM1 duty cycle");
+        if (value >= 0 && value <= 255) snprintf(b, 80, "%ld/255  %ld%%", value, (value*100+127)/255);
+        break;
+    }
+    case BACKLIGHT:
+        if (mode) strcpy(b, mode == 1 ? "Always on" : "Always off");
+        else if (timeout) snprintf(b, 80, "Auto: %d s", timeout);
+        else strcpy(b, "Auto: no timeout");
+        break;
+    case ROTATION:
+        if (interval) snprintf(b, 80, "%d pages / %d s", count_pages, interval);
+        else strcpy(b, "Manual");
+        break;
+    case STATUS_LED: {
+        const char *colors[] = {"Off", "Green", "Red", "Fan 1 alarm"};
+        snprintf(b, 80, "%s%s", colors[led], !led || !blink ? "" : blink == 25 ? " fast" : " slow");
+        break;
+    }
+    case ABOUT:
+        strcpy(a, "WatchGuard XTM 330");
+        strcpy(b, "xtm330-lcd v0.7.0");
+        break;
+    default: port_info(cursor-PORT0, a, b); break;
+    }
+}
+
 static void render(char a[80], char b[80])
 {
     static char cpu[8] = "--", ram[8] = "--";
     sample(cpu, ram);
+    if (in_menu) {
+        menu_rows(a, b, cpu, ram);
+        return;
+    }
     if (page == 0) {
         strcpy(a, " WatchGuard XTM 330");
         strcpy(b, "      OpenWrt");
@@ -315,7 +524,7 @@ static void panel_accept(void)
     client = s;
 }
 
-static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit, int speed)
+static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit, int speed, const char *menu, const char *selection, int opened)
 {
     char buf[384], text[2][WIDTH+1];
     for (int j = 0; j < 2; j++) {
@@ -327,9 +536,9 @@ static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit, int 
     }
     int n = snprintf(buf, sizeof(buf),
         "{\"online\":true,\"rows\":[\"%s\",\"%s\"],\"page\":%d,\"light\":%d,"
-        "\"led\":%d,\"testing\":%d,\"key\":%d,\"remote\":%d,\"rotation\":%d,\"blink\":%d,\"mode\":%d}",
+        "\"led\":%d,\"testing\":%d,\"key\":%d,\"remote\":%d,\"rotation\":%d,\"blink\":%d,\"mode\":%d,\"menu\":\"%s\",\"selection\":\"%s\",\"detail\":%d}",
         text[0], text[1], shown, lit, color, !!test_led,
-        now() - key_at < 3000 ? last_key : 0, remote_key, interval, speed, mode);
+        now() - key_at < 3000 ? last_key : 0, remote_key, interval, speed, mode, menu, selection, opened);
     if (n > 0 && (size_t)n < sizeof(buf))
         send(client, buf, n, MSG_NOSIGNAL | MSG_DONTWAIT);
     close(client);
@@ -341,11 +550,19 @@ static int run(void)
     char old[2][WIDTH] = {{0}};
     int previous = -1, color = -1, shown = -1, speed = -1, automatic = 0;
     int64_t alarm_at = 0;
+    const char *menu = "", *selection = "";
+    int opened = 0;
     dark_at = now() + timeout * 1000;
     rotate_at = now() + interval * 1000;
     while (!stopping) {
         int64_t t = now();
-        if (interval && t >= rotate_at) {
+        if (in_menu && t - key_at >= MENU_IDLE_MS) {
+            in_menu = 0;
+            traffic_at = 0;
+            rotate_at = t + interval * 1000;
+            refresh_at = 0;
+        }
+        if (!in_menu && interval && t >= rotate_at) {
             step(1);
             rotate_at = t + interval * 1000;
             refresh_at = 0;
@@ -371,6 +588,9 @@ static int run(void)
             refresh_at = t + 2000;
             char rows[2][80];
             shown = page;
+            menu = in_menu ? tree[tree[cursor].parent].name : "";
+            selection = in_menu ? tree[cursor].name : "";
+            opened = in_menu && detail;
             render(rows[0], rows[1]);
             for (int j = 0; j < 2; j++) {
                 char line[WIDTH];
@@ -382,7 +602,7 @@ static int run(void)
                 if (verbose) fprintf(stderr, "%d |%.*s|\n", j+1, WIDTH, line);
             }
         }
-        if (client >= 0) panel_reply(old, shown, color, previous, speed);
+        if (client >= 0) panel_reply(old, shown, color, previous, speed, menu, selection, opened);
         if (stopping || !refresh_at) continue;
         struct pollfd fds[] = {{fd, POLLIN, 0}, {listener, POLLIN, 0}};
         int count = poll(fds, 2, 200);

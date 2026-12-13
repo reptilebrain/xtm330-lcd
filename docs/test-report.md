@@ -66,7 +66,7 @@ We installed the same PowerPC binary on the XTM 330. SHA-256 checksums
 for the installed binary, init script and UCI configuration matched the
 build files. The service started under procd and the panel continued to
 respond. The operator confirmed that all four physical arrow keys worked.
-Right and Down advance one page. Left and Up go back one page.
+Before v0.7, Right and Down advanced one page and Left and Up went back.
 
 We enabled startup at boot and verified the startup symlink. We did
 not reboot the router to test startup.
@@ -79,3 +79,18 @@ showed 46 °C on temp5 and temp6, PWM1 at 84, fan1 at 1829 RPM and both
 PWM2 and PWM3 at 192. All other tachometers read zero. We left fan
 settings untouched during the LCD tests. Whether PWM3 drives the unused
 FAN2 header remains unconfirmed.
+
+## Hierarchical menu (0.7.0, 2026-12-13)
+
+The serial simulator checked all menu branches, port wraparound, mixed
+physical and remote input, back navigation and an accelerated idle timer.
+The timer test also checked that polling leaves the deadline unchanged and
+that rotation resumes with a custom two-page order.
+
+On the XTM 330, remote arrow events through luci.xtm330.panel opened
+Network, Ports and Port 6. The panel acknowledged 1000 Mbit/s full duplex.
+Returning to Network and opening WAN traffic showed a sampling message
+followed by live RX and TX rates. The installed binary matched the PowerPC
+build and the UCI file remained byte-for-byte unchanged. These checks used
+the acknowledged panel rows. They do not verify physical key travel or
+optical output.

@@ -7,8 +7,9 @@ On one XTM 330 running OpenWrt 25.12.5, the installed service started
 under procd and all four physical arrow keys worked. Startup at boot
 was enabled but has not been tested with a reboot.
 
-**[Build, try and install](docs/service.md)** · Right/down advance one page.
-Left/up go back. Pages wrap in either direction.
+**[Build, try and install](docs/service.md)** · Press Right to open the main
+menu. Up and Down browse, Right selects and Left goes back. The daemon
+restores the previous status page after 30 seconds of menu inactivity.
 
 | Page | Live data |
 | --- | --- |
@@ -65,11 +66,18 @@ command. Run `xtm330-lcd --panel status` as root to check the connection.
 | Argument after `--panel` | Effect |
 | --- | --- |
 | status | Read JSON without waking the LCD |
-| up, left | Previous page |
-| down, right | Next page |
+| up, down | Previous or next status page or menu item |
+| right | Open the main menu or select the highlighted item |
+| left | Back one level. On a status page, wake without changing pages. |
 | on, off | Wake or darken the backlight in automatic mode |
 | green, red | Test the separate indicator for five seconds |
 | reset | End the indicator test and restore the configured mode |
+
+The v0.7.0 reply adds menu (current group), selection (highlighted
+item) and detail (1 for an open detail screen). Outside the menu both
+strings are empty. The page field retains the underlying status page.
+Only arrow presses reset menu inactivity. LuCI sends the same four
+navigation events as the physical keypad.
 
 The two rows describe the last acknowledged screen. Light and LED values
 reflect commands acknowledged by the panel. They cannot detect a failed

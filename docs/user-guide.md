@@ -1,18 +1,41 @@
 # XTM 330 LCD user guide
 
-By default, press **Right** to turn on the backlight and advance one page. Even when
-the display is dark, the first press changes the page. The arrows only
-control the display and leave the router settings unchanged.
+## Navigate the LCD
 
-| Keys | Action |
+Select **Status → XTM330** in LuCI or use the four keys on the appliance.
+Both operate the same menu. A key press also wakes the LCD in automatic
+backlight mode. The menu itself is read-only.
+
+| Key | Status pages | Menu |
+| --- | --- | --- |
+| Up / Down | Previous / next enabled page | Previous / next item, wrapping at either end |
+| Left | Wake without changing pages | Return one level and keep the selection |
+| Right | Open Main menu | Open the highlighted item |
+
+After 30 seconds without an arrow press the previous status page returns.
+Rotation resumes after its configured interval. Manual mode stays on that
+page. Polling, LED tests and remote backlight commands do not count as
+navigation. Backlight timeout and menu timeout are independent.
+
+| Main menu | Available screens |
 | --- | --- |
-| Right or Down | Next page. The last page wraps to the first. |
-| Left or Up | Previous page. The first page wraps to the last. |
+| Overview | Both temperatures and Fan 1 RPM |
+| Network | WAN and LAN IPv4 addresses, Ports 0–6, WAN traffic |
+| System | CPU and RAM usage, uptime, used and total overlay storage in MiB |
+| Cooling | Temperatures, fan speed and alarm, PWM1 duty |
+| Display | Configured backlight, rotation and status LED policies |
+| About | Appliance model and LCD service version |
 
-By default, the display advances every 10 seconds. Pressing any arrow
-keeps the selected page visible for 30 seconds. Each press restarts that
-timer. When it expires, the backlight turns off and rotation resumes.
-The text keeps updating while the backlight is off.
+For example, press Right, Down, Right, Down, Down, Right to open Ports.
+Press Up to wrap to Port 6, then Right for its negotiated speed and duplex.
+Up and Down move directly between adjacent detail screens. When a sibling
+has children, the menu highlights that group for selection instead.
+
+WAN traffic reports RX and TX in decimal kbit/s based on byte counter
+differences over approximately two seconds. The first reading shows
+Sampling. Missing counters show Unavailable. Port numbers correspond to
+Linux port0 through port6. Changing the rotation order or hiding a status
+page leaves the menu intact. Edit persistent settings in **System → XTM 330 LCD**.
 
 ## Display pages
 
