@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+[ "${IPKG_NO_SCRIPT:-}" != 1 ] && [ -z "${IPKG_INSTROOT:-}" ] || exit 0
+[ "$(cat /tmp/sysinfo/model)" = 'WatchGuard XTM 330 (NC5AE7)' ] || exit 1
+if [ ! -e /etc/config/xtm330-lcd ]; then
+    mkdir -p /etc/config
+    cp /usr/share/xtm330-lcd/default.config /etc/config/xtm330-lcd
+fi
+rm -f /tmp/luci-indexcache.*
+service=/etc/init.d/xtm330-lcd
+"$service" enable
+"$service" restart

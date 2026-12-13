@@ -5,6 +5,8 @@
 ![Tested on OpenWrt 25.12.5](https://img.shields.io/badge/OpenWrt-25.12.5-0072bc?logo=openwrt&logoColor=white)
 [![MIT License](https://img.shields.io/badge/license-MIT-238636)](LICENSE)
 
+[Build, install and remove the OpenWrt APK](packaging/README.md)
+
 LCD service for the **WatchGuard XTM 330 (NC5AE7)** running OpenWrt.
 The C daemon drives both display rows, reads the arrow keys and controls
 the backlight. Includes a procd init script, UCI settings and offline tests.
