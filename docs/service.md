@@ -1,5 +1,9 @@
 # Running xtm330-lcd
 
+For the separate APK workflow, see [packaging and migration](packaging.md).
+For a manual installation, run workstation commands from the repository root.
+Do not overwrite files managed by APK.
+
 ## Build and test
 
 On x86_64 Linux, use make, a C compiler, Python 3, curl, coreutils,
@@ -113,3 +117,41 @@ The service takes an advisory lock, verifies a ping before changing the
 display and retries an unanswered command once. A failed exchange exits
 the daemon. The init script requests bounded procd restarts. Other serial
 tools may ignore the lock, so stop the service before manual tests.
+
+## Local front panel API
+
+The acknowledged screen can include network addresses. Limit access to
+trusted administrators. Arrow, backlight and indicator commands operate
+the physical panel.
+
+The running daemon owns the serial port. A local client uses the private
+`/var/run/xtm330-lcd.sock` socket (mode 0600) to query it or send one
+command. Run `xtm330-lcd --panel status` as root to check the connection.
+
+| Argument after `--panel` | Effect |
+| --- | --- |
+| status | Read JSON without waking the LCD |
+| up, down | Previous or next status page or menu item |
+| right | Open the main menu or select the highlighted item |
+| left | Back one level. On a status page, wake without changing pages. |
+| on, off | Wake or darken the backlight in automatic mode |
+| green, red | Test the separate indicator for five seconds |
+| reset | End the indicator test and restore the configured mode |
+
+The v0.7.0 reply adds menu (current group), selection (highlighted
+item) and detail (1 for an open detail screen). Outside the menu both
+strings are empty. The page field retains the underlying status page.
+Only arrow presses reset menu inactivity. LuCI sends the same four
+navigation events as the physical keypad.
+
+The two rows describe the last acknowledged screen. Light and LED values
+reflect commands acknowledged by the panel. They cannot detect a failed
+lamp. Key codes are 1 (up), 2 (down), 4 (left) and 8 (right). A zero key
+means no recent input. While a key is shown, remote is 1 for a client
+command and 0 for a physical button.
+
+[luci-app-xtm330](https://github.com/reptilebrain/luci-app-xtm330) uses
+this interface from version 0.3.0. Restart the service after upgrading the
+binary. Run `make test` to exercise the socket with a simulated serial panel.
+
+[Back to the documentation index](../README.md#documentation)

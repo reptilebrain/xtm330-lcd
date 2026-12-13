@@ -107,3 +107,14 @@ enabled. The panel reported online and the existing configuration checksum
 matched its backup. LuCI registered the editor and served both static files.
 Browser preview tests used simulated settings. Applying a custom menu
 through an authenticated session was left for the owner to test.
+
+
+## Follow-up verification
+
+The owner later saved a top-level Uptime screen through LuCI. The running
+daemon and the LuCI panel RPC both reported item 7 of 7. The automatic
+status page rotation remained separate. See the [APK migration trial](packaging.md#verification-status)
+for the subsequent package installation. Startup at boot was enabled.
+A reboot has not been verified.
+
+[Back to the documentation index](../README.md#documentation)

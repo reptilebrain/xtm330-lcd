@@ -30,3 +30,5 @@ describes contrast and lighting commands for a different product. It
 motivated the initial probes. Do not assume its command set applies to
 the Lanner panel. The on-device command table excludes 0x0D, 0x0E and
 0x1E while accepting 0x20.
+
+[Back to the documentation index](../README.md#documentation)

@@ -39,6 +39,10 @@ page leaves the menu intact. Edit persistent settings in **System → XTM 330 LC
 
 ## Build a custom screen
 
+Custom menus require xtm330-lcd 0.8.0 and luci-app-xtm330 0.8.0.
+Upgrade the daemon and init script together. The built-in menu remains
+active until you apply a custom layout.
+
 In **System → XTM 330 Menu**, click **+ Screen** and name it **Load and fan**.
 Choose **CPU usage** for the first row and **Fan 1 RPM** for the second.
 Move the screen to the top of the main menu. Try the arrows in **Preview**
@@ -62,6 +66,9 @@ then **Save & Apply**.
 The fan percentage is the PWM1 control value divided by 255 and expressed
 as a percentage. Use the RPM reading to check actual speed. The LCD
 service reads the sensors without changing the fan curve or network settings.
+
+With the defaults, pages rotate every 10 seconds. A key press lights
+the display and keeps the selected page visible for 30 seconds.
 
 ## Backlight and status LED
 
@@ -138,3 +145,5 @@ logread -e xtm330-lcd
   under `/sys/bus/i2c/devices/0-002d/`.
 
 [Build and installation](service.md) · [Wire protocol](protocol.md) · [Sources](sources.md)
+
+[Back to the documentation index](../README.md#documentation)
