@@ -21,7 +21,7 @@ Pages rotate every 10 seconds. A key press lights the display and keeps
 the selected page visible for 30 seconds. The indicator defaults to off.
 The service only reads fan sensors and leaves fan control to the existing driver.
 
-**Svenska** · [Testprotokoll och slutsatser](docs/testprotokoll.md)
+**Svenska** · [Användarguide](docs/anvandarguide.md) · [Testprotokoll och slutsatser](docs/testprotokoll.md)
 
 ## What works
 
