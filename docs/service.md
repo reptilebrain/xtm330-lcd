@@ -2,7 +2,7 @@
 
 **[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r2)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r2)
 
-Verify the HardHQ public key and signature first. [Signed upgrade from 0.8.0-r1 to 0.8.0-r2](test-report.md#signed-apk-upgrade-on-2026-12-13) verified on one XTM 330. Clean installation remains untested. Do not install over manual files. [Verify the APK](packaging.md#download-and-verify) and read the [migration precautions](packaging.md#existing-manual-installations) before the [installation trial](packaging.md#clean-device-trial-unverified). The manual steps below are an alternative.
+Verify the HardHQ public key and signature first. [Signed upgrade from 0.8.0-r1 to 0.8.0-r2](test-report.md#signed-apk-upgrade-on-2026-12-13) and [subsequent reboot](test-report.md#signed-package-reboot-on-2026-12-13) verified on one XTM 330. Clean installation remains untested. Do not install over manual files. [Verify the APK](packaging.md#download-and-verify) and read the [migration precautions](packaging.md#existing-manual-installations) before the [installation trial](packaging.md#clean-device-trial-unverified). The manual steps below are an alternative.
 
 For a manual installation, run workstation commands from the repository root.
 Do not overwrite files managed by APK.

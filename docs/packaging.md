@@ -12,7 +12,9 @@ The [signed upgrade from 0.8.0-r1 to 0.8.0-r2](test-report.md#signed-apk-upgrade
 passed on one NC5AE7 with the verified HardHQ public key installed
 in the default APK trust store. The temporary key directory procedure
 below was tested in the SDK. It was not the method used on the router.
-The signed packages were upgraded together, without a reboot.
+The combined upgrade ran without a reboot. A [separate reboot](test-report.md#signed-package-reboot-on-2026-12-13)
+confirmed automatic startup and preserved all 17 configuration files
+with the three signed packages installed together.
 
 ### Original migration
 

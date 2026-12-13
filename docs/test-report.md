@@ -135,4 +135,20 @@ This check did not include a visual inspection or physical key presses.
 There was no reboot during this upgrade. Clean installation, removal
 and reinstallation of the signed package remain unverified on hardware.
 
+## Signed package reboot on 2026-12-13
+
+A separate normal reboot on the same XTM 330 (NC5AE7, OpenWrt 25.12.5)
+confirmed automatic startup with LuCI 0.8.0-r3, LCD 0.8.0-r2 and fan
+control 0.5.2-r2 installed together. The boot ID changed and SSH
+returned after 42 seconds. No manual service restart was needed.
+
+The package inventory and startup links were unchanged. All 17
+configuration files, 26 package files and both APK public keys matched
+their pre-reboot SHA-256 hashes.
+
+The LCD daemon started automatically. The panel RPC reported two
+nonempty rows and an online panel. The page changed from 3 to 0 with
+rotation set to 10 seconds. This test did not include visual inspection
+of the display or physical key presses.
+
 [Back to the documentation index](../README.md#documentation)
