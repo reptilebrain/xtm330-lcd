@@ -1,5 +1,10 @@
 # xtm330-lcd
 
+[![CI](https://github.com/reptilebrain/xtm330-lcd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/reptilebrain/xtm330-lcd/actions/workflows/ci.yml)
+[![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-c8102e)](src/xtm330-lcd.c)
+![Tested on OpenWrt 25.12.5](https://img.shields.io/badge/OpenWrt-25.12.5-0072bc?logo=openwrt&logoColor=white)
+[![MIT License](https://img.shields.io/badge/license-MIT-238636)](LICENSE)
+
 LCD service for the **WatchGuard XTM 330 (NC5AE7)** running OpenWrt.
 The C daemon drives both display rows, reads the arrow keys and controls
 the backlight. Includes a procd init script, UCI settings and offline tests.
@@ -96,3 +101,7 @@ command and 0 for a physical button.
 [luci-app-xtm330](https://github.com/reptilebrain/luci-app-xtm330) uses
 this interface from version 0.3.0. Restart the service after upgrading the
 binary. Run `make test` to exercise the socket with a simulated serial panel.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the pull request workflow.
