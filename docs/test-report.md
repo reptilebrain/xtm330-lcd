@@ -132,8 +132,8 @@ online with two nonempty rows and the page changed from 3 to 2 on
 successive checks. The LCD configuration and menu file matched the backup.
 This check did not include a visual inspection or physical key presses.
 
-There was no reboot during this upgrade. Clean installation, removal
-and reinstallation of the signed package remain unverified on hardware.
+The upgrade itself did not include a reboot or removal. Clean installation
+remains unverified on hardware.
 
 ## Signed package reboot on 2026-12-13
 
@@ -150,5 +150,37 @@ The LCD daemon started automatically. The panel RPC reported two
 nonempty rows and an online panel. The page changed from 3 to 0 with
 rotation set to 10 seconds. This test did not include visual inspection
 of the display or physical key presses.
+
+## Removal and reinstallation on 2026-12-13
+
+On one WatchGuard XTM 330 (NC5AE7) running OpenWrt 25.12.5, the operator
+backed up the system, simulated each transaction and removed only
+`xtm330-lcd` 0.8.0-r2. The other two packages in the signed set
+(LuCI 0.8.0-r3, LCD 0.8.0-r2, fan control 0.5.2-r2) stayed installed.
+The same signed APK passed default trust verification and was reinstalled
+offline without force options or a trust bypass. APK warned about missing
+cached indexes. The boot ID did not change.
+
+The package files, startup links, daemon and socket disappeared.
+The LCD configuration remained unchanged. LuCI reported the panel
+offline, LCD and settings unavailable, and fan control available.
+Both fan curves, automatic modes and mappings stayed active. PWM
+remained at 84, temperatures were 43–44 °C and speed was 2,915–2,954 RPM.
+
+The post-install hook logged a `ubus service delete` warning (`Not found`)
+for `xtm330-lcd`, consistent with restart attempting to stop an absent
+service. The daemon was enabled and running afterwards. LuCI detected
+all components again and panel RPC confirmed page rotation.
+
+While the package was absent, the LuCI history process kept its PID
+and the latest sample advanced by 10 seconds between reads. The dashboard
+and fan JavaScript files served over HTTP matched disk.
+
+All seven port link states and speeds matched. No fan alarm appeared in
+32 samples about one second apart. Shorter transients cannot be excluded.
+After reinstallation the package inventory, APK world file, startup link
+targets and hashes of 17 configuration files, 26 package files and both
+APK public keys matched the backup. This test did not cover standalone
+operation, an authenticated browser session or physical panel checks.
 
 [Back to the documentation index](../README.md#documentation)
