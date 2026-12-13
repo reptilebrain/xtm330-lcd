@@ -23,7 +23,7 @@ root="$tmp/root"
 mkdir -p "$root/lib/apk/packages"
 name=xtm330-lcd
 service=xtm330-lcd
-version=0.8.0-r2
+version=0.8.0-r3
 arch=powerpc_8548
 description="WatchGuard XTM 330 LCD and keypad service"
 deps="libc"
