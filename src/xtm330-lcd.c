@@ -11,6 +11,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/file.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
@@ -25,6 +28,16 @@ static volatile sig_atomic_t stopping;
 static int64_t dark_at, rotate_at, refresh_at;
 static unsigned char rx[128];
 static size_t used;
+static int listener = -1, client = -1, last_key, remote_key, test_led;
+static int64_t key_at, test_until;
+#ifndef PANEL_SOCKET
+#define PANEL_SOCKET "/var/run/xtm330-lcd.sock"
+#define DEVICE_ONLY
+#endif
+static const struct sockaddr_un addr = {.sun_family = AF_UNIX, .sun_path = PANEL_SOCKET};
+static const char *const actions[] = {
+    "status", "up", "down", "left", "right", "on", "off", "green", "red", "reset"
+};
 
 static void stop(int sig) { stopping = sig; }
 
@@ -46,9 +59,12 @@ static uint16_t crc(const unsigned char *p, size_t n)
     return c ^ 0xffff;
 }
 
-static void key(unsigned char k)
+static void key(unsigned char k, int remote)
 {
     if (k != 1 && k != 2 && k != 4 && k != 8) return;
+    last_key = k;
+    remote_key = remote;
+    key_at = now();
     page = (page + ((k == 1 || k == 4) ? PAGES - 1 : 1)) % PAGES;
     light = 1;
     dark_at = now() + timeout * 1000;
@@ -75,7 +91,7 @@ static int receive(int wait, int expected, const unsigned char *data, size_t len
         if (size > 29 || crc(rx, size - 2) != (rx[size-2] | rx[size-1] << 8)) {
             size = 1;
         } else if (rx[0] == 0x80 && rx[1] == 1) {
-            key(rx[2]);
+            key(rx[2], 0);
         } else if (rx[0] == expected && rx[1] == len &&
                    (!len || !memcmp(rx + 2, data, len))) {
             ack = 1;
@@ -210,10 +226,92 @@ static void render(char a[80], char b[80])
     }
 }
 
+/* Only the daemon touches ttyS1. The local client exchanges one bounded
+ * request/reply pair with it over a private Unix socket. */
+static int panel_client(const char *action)
+{
+    unsigned char id = 0;
+    while (id < sizeof(actions)/sizeof(actions[0]) && strcmp(actions[id], action)) id++;
+    if (id == sizeof(actions)/sizeof(actions[0])) return 2;
+    int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_NONBLOCK, 0);
+    if (s < 0 || connect(s, (const struct sockaddr *)&addr, sizeof(addr)) ||
+        send(s, &id, 1, MSG_NOSIGNAL) != 1) return 1;
+    struct pollfd p = {s, POLLIN, 0};
+    if (poll(&p, 1, 1500) != 1) return 1;
+    char buf[384];
+    ssize_t n = recv(s, buf, sizeof(buf)-1, 0);
+    if (n <= 0) return 1;
+    buf[n] = 0;
+    puts(buf);
+    close(s);
+    return 0;
+}
+
+static int panel_open(void)
+{
+    struct stat st;
+    if (lstat(addr.sun_path, &st) == 0) {
+        if (!S_ISSOCK(st.st_mode) || st.st_uid != geteuid()) return -1;
+        if (unlink(addr.sun_path)) return -1;
+    }
+    int s = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_NONBLOCK, 0);
+    if (s < 0) return -1;
+    mode_t mask = umask(0177);
+    int rc = bind(s, (const struct sockaddr *)&addr, sizeof(addr));
+    umask(mask);
+    if (rc || listen(s, 4)) { close(s); return -1; }
+    return s;
+}
+
+static void panel_accept(void)
+{
+    int s = accept(listener, NULL, NULL);
+    if (s < 0) return;
+    struct pollfd p = {s, POLLIN, 0};
+    unsigned char msg[2];
+    if (poll(&p, 1, 50) != 1 || recv(s, msg, sizeof(msg), MSG_DONTWAIT) != 1 ||
+        msg[0] >= sizeof(actions)/sizeof(actions[0])) {
+        close(s);
+        return;
+    }
+    int id = msg[0];
+    if (id >= 1 && id <= 4) key(1 << (id-1), 1);
+    if (id == 5 || id == 6) {
+        light = id == 5;
+        dark_at = now() + timeout * 1000;
+    }
+    if (id >= 7) {
+        test_led = id == 7 ? 1 : id == 8 ? 2 : 0;
+        test_until = now() + 5000;
+    }
+    client = s;
+}
+
+static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit)
+{
+    char buf[384], text[2][WIDTH+1];
+    for (int j = 0; j < 2; j++) {
+        for (int i = 0; i < WIDTH; i++) {
+            unsigned char c = rows[j][i];
+            text[j][i] = c < 32 || c > 126 || c == '"' || c == '\\' ? '?' : c;
+        }
+        text[j][WIDTH] = 0;
+    }
+    int n = snprintf(buf, sizeof(buf),
+        "{\"online\":true,\"rows\":[\"%s\",\"%s\"],\"page\":%d,\"light\":%d,"
+        "\"led\":%d,\"testing\":%d,\"key\":%d,\"remote\":%d,\"rotation\":%d}",
+        text[0], text[1], shown, lit, color, !!test_led,
+        now() - key_at < 3000 ? last_key : 0, remote_key, interval);
+    if (n > 0 && (size_t)n < sizeof(buf))
+        send(client, buf, n, MSG_NOSIGNAL | MSG_DONTWAIT);
+    close(client);
+    client = -1;
+}
+
 static int run(void)
 {
     char old[2][WIDTH] = {{0}};
-    int previous = -1;
+    int previous = -1, color = -1, shown = -1;
     dark_at = now() + timeout * 1000;
     rotate_at = now() + interval * 1000;
     while (!stopping) {
@@ -224,14 +322,18 @@ static int run(void)
             refresh_at = 0;
         }
         if (timeout && t >= dark_at) light = 0;
-        if (light != previous) {
+        if (test_led && t >= test_until) test_led = 0;
+        int next_color = test_led ? test_led : led;
+        if (light != previous || color != next_color) {
             int wanted = light;
-            if (lights(led, wanted)) return 1;
+            if (lights(next_color, wanted)) return 1;
+            color = next_color;
             previous = wanted;
         }
         if (t >= refresh_at) {
             refresh_at = t + 2000;
             char rows[2][80];
+            shown = page;
             render(rows[0], rows[1]);
             for (int j = 0; j < 2; j++) {
                 char line[WIDTH];
@@ -243,7 +345,14 @@ static int run(void)
                 if (verbose) fprintf(stderr, "%d |%.*s|\n", j+1, WIDTH, line);
             }
         }
-        if (!stopping && receive(200, -1, NULL, 0) < 0) return 1;
+        if (client >= 0) panel_reply(old, shown, color, previous);
+        if (stopping || !refresh_at) continue;
+        struct pollfd fds[] = {{fd, POLLIN, 0}, {listener, POLLIN, 0}};
+        int count = poll(fds, 2, 200);
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) return 1;
+        if (fds[0].revents && receive(0, -1, NULL, 0) < 0) return 1;
+        if (fds[1].revents & POLLIN) panel_accept();
     }
     return 0;
 }
@@ -261,6 +370,7 @@ static int seconds(const char *s, int max)
 
 int main(int argc, char **argv)
 {
+    if (argc == 3 && !strcmp(argv[1], "--panel")) return panel_client(argv[2]);
     const char *device = "/dev/ttyS1";
     int opt;
     while ((opt = getopt(argc, argv, "d:t:r:w:l:g:v")) != -1) {
@@ -296,7 +406,16 @@ int main(int argc, char **argv)
     if (tcsetattr(fd, TCSANOW, &raw)) { perror("tcsetattr"); return 1; }
     int result = 1;
     if (!command(0, "LCD", 3)) {
+#ifdef DEVICE_ONLY
+        if (!strcmp(device, "/dev/ttyS1"))
+#endif
+        {
+            listener = panel_open();
+            if (listener < 0) perror("panel socket");
+        }
         result = run();
+        if (client >= 0) close(client);
+        if (listener >= 0) { close(listener); unlink(addr.sun_path); }
         if (lights(0, 0)) result = 1;
     }
     if (tcsetattr(fd, TCSANOW, &saved)) { perror("restore"); result = 1; }

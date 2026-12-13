@@ -48,3 +48,28 @@ The LCD text remains readable with ambient light.
 The tested UART is **/dev/ttyS1, 19200 baud, 8N1**. Leave the system console
 on `/dev/ttyS0` alone. Contrast control, exact blink timing and compatibility
 with other panel revisions remain open.
+
+## Local front panel API
+
+The running daemon owns the serial port. A local client uses the private
+`/var/run/xtm330-lcd.sock` socket (mode 0600) to query it or send one
+command. Run `xtm330-lcd --panel status` as root to check the connection.
+
+| Argument after `--panel` | Effect |
+| --- | --- |
+| status | Read JSON without waking the LCD |
+| up, left | Previous page |
+| down, right | Next page |
+| on, off | Wake the backlight with its configured timeout or turn it off |
+| green, red | Test the separate indicator for five seconds |
+| reset | End the indicator test and restore the configured mode |
+
+The two rows describe the last acknowledged screen. Light and LED values
+reflect commands acknowledged by the panel. They cannot detect a failed
+lamp. Key codes are 1 (up), 2 (down), 4 (left) and 8 (right). A zero key
+means no recent input. While a key is shown, remote is 1 for a client
+command and 0 for a physical button.
+
+[luci-app-xtm330](https://github.com/reptilebrain/luci-app-xtm330) uses
+this interface from version 0.3.0. Restart the service after upgrading the
+binary. Run `make test` to exercise the socket with a simulated serial panel.

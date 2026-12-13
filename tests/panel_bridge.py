@@ -1,0 +1,86 @@
+"""Run from the LCD repository root. Simulate panel ACKs and physical keys."""
+import json
+import os
+import pty
+from pathlib import Path
+import select
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+sys.path.insert(0, "tools")
+from frames import frame, valid
+
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / "panel.sock"
+    exe = str(Path(tmp) / "lcd")
+    subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-std=c11",
+                    f'-DPANEL_SOCKET="{path}"', "src/xtm330-lcd.c", "-o", exe], check=True)
+    master, slave = pty.openpty()
+    rows = ["", ""]
+    lamps = []
+    errors = []
+
+    def emulate():
+        buf = bytearray()
+        try:
+            while proc.poll() is None:
+                if not select.select([master], [], [], .1)[0]:
+                    continue
+                buf.extend(os.read(master, 256))
+                while len(buf) >= 2 and len(buf) >= 4+buf[1]:
+                    packet = bytes(buf[:4+buf[1]])
+                    del buf[:len(packet)]
+                    assert valid(packet)
+                    cmd = packet[0]
+                    data = packet[2:-2]
+                    if cmd in (7, 8):
+                        rows[cmd-7] = data.decode()
+                    if cmd == 32:
+                        lamps.append(list(data))
+                    os.write(master, frame(32) if cmd == 32 else frame(cmd | 64, data))
+        except Exception as e:
+            errors.append(e)
+
+    def call(action):
+        result = json.loads(subprocess.check_output([exe, "--panel", action], timeout=3))
+        assert result["rows"] == rows
+        assert lamps[-1] == [result["led"], 0, result["light"]]
+        return result
+
+    proc = subprocess.Popen([exe, "-d", os.ttyname(slave), "-r", "0", "-g", "1"])
+    thread = threading.Thread(target=emulate)
+    thread.start()
+    try:
+        for i in range(50):
+            if path.exists() and rows[1]:
+                break
+            time.sleep(.02)
+        assert path.stat().st_mode & 0o777 == 0o600
+        assert call("status")["page"] == 0
+        for action, page in [("right",1),("down",2),("left",1),("up",0)]:
+            s = call(action)
+            assert s["page"] == page and s["remote"] == 1
+        assert call("off")["light"] == 0
+        os.write(master, frame(128, bytes([8])))
+        time.sleep(.08)
+        s = call("status")
+        assert s["page"] == 1 and s["remote"] == 0 and s["light"] == 1
+        assert call("green")["testing"] == 1
+        assert call("reset")["testing"] == 0
+        assert call("red")["led"] == 2
+        time.sleep(5.4)
+        assert call("status")["led"] == 1
+        assert subprocess.call([exe,"--panel","invalid"]) == 2
+        assert not errors, errors
+    finally:
+        proc.terminate()
+        proc.wait(timeout=4)
+        thread.join(timeout=1)
+        os.close(master)
+        os.close(slave)
+    assert not path.exists()
+    assert proc.returncode == 0
+    print("Panel control socket and serial simulation passed")
