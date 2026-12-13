@@ -59,9 +59,19 @@ inställningar efter testerna. LCD-texten ändrades tillfälligt under drift.
 PowerPC-programmet kördes tillfälligt från /tmp. Panelen kvitterade samtliga
 fyra sidor och återgången till startsidan. Givarna visade 45 °C, fläkten
 1 826 RPM och PWM 33 %. UCI läste konfigurationen och programmet avslutades
-normalt med SIGTERM. Under ett separat manuellt test registrerades inga
-knapptryckningar. Navigering i tjänsten är hittills testad med en simulerad
-panel. Ingen permanent installation eller uppstart via procd har testats.
+normalt med SIGTERM.
+
+## Permanent installation och knapptest
+
+Vi installerade samma PowerPC-program permanent på XTM 330 och kontrollerade
+att programmets, startskriptets och UCI-filens SHA-256-summor stämde med
+byggfilerna. Tjänsten startade via procd och panelen fortsatte att svara.
+På den fysiska enheten bekräftade användaren att alla fyra pilknappar
+fungerade i tjänsten. Höger och ned går till nästa sida, vänster och upp
+till föregående sida.
+
+Autostart är aktiverad. Vi kontrollerade startlänken men startade inte
+om routern för att prova uppstarten.
 
 ## Separat spår från samma undersökning
 

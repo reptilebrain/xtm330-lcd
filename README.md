@@ -3,7 +3,9 @@
 LCD service for the **WatchGuard XTM 330 (NC5AE7)** running OpenWrt.
 The C daemon drives both display rows, reads the arrow keys and controls
 the backlight. Includes a procd init script, UCI settings and offline tests.
-The first hardware trial used one unit running OpenWrt 25.12.5.
+On one XTM 330 running OpenWrt 25.12.5, the installed service started
+under procd and all four physical arrow keys worked. Startup at boot
+was enabled but has not been tested with a reboot.
 
 **[Build, try and install](docs/service.md)** · Right/down advance one page.
 Left/up go back. Pages wrap in either direction.
