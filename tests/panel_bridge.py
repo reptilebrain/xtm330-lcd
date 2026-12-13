@@ -15,9 +15,10 @@ from frames import frame, valid
 
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / "panel.sock"
+    alarm = Path(tmp) / "alarm"
     exe = str(Path(tmp) / "lcd")
     subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-std=c11",
-                    f'-DPANEL_SOCKET="{path}"', "src/xtm330-lcd.c", "-o", exe], check=True)
+                    f'-DFAN_ALARM="{alarm}"', f'-DPANEL_SOCKET="{path}"', "src/xtm330-lcd.c", "-o", exe], check=True)
     master, slave = pty.openpty()
     rows = ["", ""]
     lamps = []
@@ -47,7 +48,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def call(action):
         result = json.loads(subprocess.check_output([exe, "--panel", action], timeout=3))
         assert result["rows"] == rows
-        assert lamps[-1] == [result["led"], 0, result["light"]]
+        assert lamps[-1] == [result["led"], result["blink"], result["light"]]
         return result
 
     proc = subprocess.Popen([exe, "-d", os.ttyname(slave), "-r", "0", "-g", "1"])
@@ -83,4 +84,43 @@ with tempfile.TemporaryDirectory() as tmp:
         os.close(slave)
     assert not path.exists()
     assert proc.returncode == 0
+    for args in [["-p","----"], ["-p","0113"], ["-p","4"], ["-m","3"], ["-b","99"]]:
+        assert subprocess.call([exe, *args]) == 2
+
+    for mode in (1, 2):
+        alarm.write_text("0")
+        master, slave = pty.openpty()
+        rows = ["", ""]
+        proc = subprocess.Popen([exe,"-d",os.ttyname(slave),"-p","3-1-","-g", "3" if mode == 2 else "2",
+                                 "-b","25","-m",str(mode),"-r","1"])
+        thread = threading.Thread(target=emulate)
+        thread.start()
+        try:
+            for i in range(50):
+                if path.exists() and rows[1]:
+                    break
+                time.sleep(.02)
+            assert call("status")["page"] == 3
+            assert call("right")["page"] == 1
+            assert call("left")["page"] == 3
+            assert call("off" if mode == 1 else "on")["light"] == (mode == 1)
+            assert call("red")["blink"] == 0
+            assert call("reset")["blink"] == 25
+            time.sleep(1.3)
+            assert call("status")["page"] == 1
+            if mode == 2:
+                assert call("status")["led"] == 1
+                alarm.write_text("1")
+                time.sleep(2.4)
+                assert call("status")["led"] == 2
+                alarm.unlink()
+                time.sleep(2.4)
+                assert call("status")["led"] == 0
+            assert not errors, errors
+        finally:
+            proc.terminate()
+            proc.wait(timeout=4)
+            thread.join(timeout=1)
+            os.close(master)
+            os.close(slave)
     print("Panel control socket and serial simulation passed")

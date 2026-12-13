@@ -1,13 +1,13 @@
 # XTM 330 LCD user guide
 
-Press **Right** to turn on the backlight and advance one page. Even when
+By default, press **Right** to turn on the backlight and advance one page. Even when
 the display is dark, the first press changes the page. The arrows only
 control the display and leave the router settings unchanged.
 
 | Keys | Action |
 | --- | --- |
-| Right or Down | Next page. System wraps around to Home. |
-| Left or Up | Previous page. Home wraps around to System. |
+| Right or Down | Next page. The last page wraps to the first. |
+| Left or Up | Previous page. The first page wraps to the last. |
 
 By default, the display advances every 10 seconds. Pressing any arrow
 keeps the selected page visible for 30 seconds. Each press restarts that
@@ -33,13 +33,18 @@ The LCD has a yellow-green backlight. The separate LED to its left is
 off by default. You can set it to steady green while the service runs.
 The LED does not indicate internet connectivity.
 
-Manual tests also confirmed red and green blinking. This version has no
-automatic alarms. See the [test report](test-report.md) for the hardware
+Manual tests also confirmed red and green blinking. Automatic mode follows the Fan 1 alarm.
+Green means clear, red means active and off means unavailable. See the [test report](test-report.md) for the hardware
 tests and their results.
 
 ## Settings
 
-Run these commands on the OpenWrt router. Check your current settings
+With luci-app-xtm330 0.4.0, open **System → XTM 330 LCD**. Preview
+changes locally with sample data, then select **Save & Apply** to update
+the physical panel. Upgrade both the daemon and init script while keeping
+your existing configuration.
+
+For command-line setup, run these commands on the OpenWrt router. Check your current settings
 with `uci show xtm330-lcd` before making changes. The configuration
 file is `/etc/config/xtm330-lcd`.
 
@@ -47,18 +52,21 @@ file is `/etc/config/xtm330-lcd`.
 | --- | --- | --- |
 | backlight_timeout | 30 | Seconds before the light turns off. 0 keeps it on. |
 | rotate_interval | 10 | Seconds between pages. 0 selects manual navigation. |
-| green_led | 0 | 0 turns the LED off. 1 selects steady green. |
+| light_mode | 0 | 0 automatic, 1 always on, 2 always off |
+| led_mode | legacy green_led | 0 off, 1 green, 2 red, 3 automatic |
+| led_blink | 0 | 0 steady, 25 fast, 100 slow |
+| page1 to page4 | 0, 1, 2, 3 | Home, Cooling, Network, System. Use a dash to skip a slot. |
 | wan_device | port0 | Linux device name for WAN |
 | lan_device | br-lan | Linux device name for LAN |
 
-Both timers accept 0 to 86400 seconds. When rotation is enabled, the
+Both timers accept 0 to 86400 seconds. In automatic backlight mode with rotation enabled, the
 longer of the two timers determines the pause after a key press.
 
 ### Select manual navigation and a steady green LED
 
 ```sh
 uci set xtm330-lcd.main.rotate_interval='0'
-uci set xtm330-lcd.main.green_led='1'
+uci set xtm330-lcd.main.led_mode='1'
 uci commit xtm330-lcd
 /etc/init.d/xtm330-lcd restart
 ```
@@ -67,7 +75,7 @@ uci commit xtm330-lcd
 
 ```sh
 uci set xtm330-lcd.main.rotate_interval='10'
-uci set xtm330-lcd.main.green_led='0'
+uci set xtm330-lcd.main.led_mode='0'
 uci commit xtm330-lcd
 /etc/init.d/xtm330-lcd restart
 ```

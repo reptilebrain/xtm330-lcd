@@ -49,6 +49,13 @@ The tested UART is **/dev/ttyS1, 19200 baud, 8N1**. Leave the system console
 on `/dev/ttyS0` alone. Contrast control, exact blink timing and compatibility
 with other panel revisions remain open.
 
+## Display settings
+
+With luci-app-xtm330 0.4.0, open **System → XTM 330 LCD** to set page
+order, rotation, backlight policy and Arm/Disarm behavior. Upgrade both
+the binary and init script. Keep the existing UCI file. See the
+[user guide](docs/user-guide.md) for defaults and configuration examples.
+
 ## Local front panel API
 
 The running daemon owns the serial port. A local client uses the private
@@ -60,7 +67,7 @@ command. Run `xtm330-lcd --panel status` as root to check the connection.
 | status | Read JSON without waking the LCD |
 | up, left | Previous page |
 | down, right | Next page |
-| on, off | Wake the backlight with its configured timeout or turn it off |
+| on, off | Wake or darken the backlight in automatic mode |
 | green, red | Test the separate indicator for five seconds |
 | reset | End the indicator test and restore the configured mode |
 

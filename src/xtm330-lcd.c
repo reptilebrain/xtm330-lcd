@@ -19,10 +19,38 @@
 #include <unistd.h>
 
 #define SENSOR "/sys/bus/i2c/devices/0-002d/"
+#ifndef FAN_ALARM
+#define FAN_ALARM SENSOR "fan1_alarm"
+#endif
 #define WIDTH 20
 #define PAGES 4
 
 static int fd, verbose, page, light = 1, led, timeout = 30, interval = 10;
+static int order[PAGES] = {0, 1, 2, 3}, count_pages = PAGES, position;
+static int blink, mode; /* 0 = timed, 1 = always on, 2 = always off */
+
+static int set_pages(const char *s)
+{
+    int mask = 0;
+    count_pages = 0;
+    for (; *s; s++) {
+        if (*s == '-') continue;
+        int n = *s - '0';
+        if (n < 0 || n >= PAGES || (mask & (1 << n))) return -1;
+        mask |= 1 << n;
+        order[count_pages++] = n;
+    }
+    if (!count_pages) return -1;
+    page = order[0];
+    return 0;
+}
+
+static void step(int delta)
+{
+    position = (position + count_pages + delta) % count_pages;
+    page = order[position];
+}
+
 static const char *wan = "port0", *lan = "br-lan";
 static volatile sig_atomic_t stopping;
 static int64_t dark_at, rotate_at, refresh_at;
@@ -65,7 +93,7 @@ static void key(unsigned char k, int remote)
     last_key = k;
     remote_key = remote;
     key_at = now();
-    page = (page + ((k == 1 || k == 4) ? PAGES - 1 : 1)) % PAGES;
+    step((k == 1 || k == 4) ? -1 : 1);
     light = 1;
     dark_at = now() + timeout * 1000;
     rotate_at = now() + (timeout > interval ? timeout : interval) * 1000;
@@ -130,9 +158,9 @@ static int command(int cmd, const void *data, size_t len)
     return -1;
 }
 
-static int lights(int color, int on)
+static int lights(int color, int speed, int on)
 {
-    unsigned char data[] = {color, 0, on};
+    unsigned char data[] = {color, speed, on};
     return command(32, data, sizeof(data));
 }
 
@@ -287,7 +315,7 @@ static void panel_accept(void)
     client = s;
 }
 
-static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit)
+static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit, int speed)
 {
     char buf[384], text[2][WIDTH+1];
     for (int j = 0; j < 2; j++) {
@@ -299,9 +327,9 @@ static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit)
     }
     int n = snprintf(buf, sizeof(buf),
         "{\"online\":true,\"rows\":[\"%s\",\"%s\"],\"page\":%d,\"light\":%d,"
-        "\"led\":%d,\"testing\":%d,\"key\":%d,\"remote\":%d,\"rotation\":%d}",
+        "\"led\":%d,\"testing\":%d,\"key\":%d,\"remote\":%d,\"rotation\":%d,\"blink\":%d,\"mode\":%d}",
         text[0], text[1], shown, lit, color, !!test_led,
-        now() - key_at < 3000 ? last_key : 0, remote_key, interval);
+        now() - key_at < 3000 ? last_key : 0, remote_key, interval, speed, mode);
     if (n > 0 && (size_t)n < sizeof(buf))
         send(client, buf, n, MSG_NOSIGNAL | MSG_DONTWAIT);
     close(client);
@@ -311,22 +339,31 @@ static void panel_reply(char rows[2][WIDTH], int shown, int color, int lit)
 static int run(void)
 {
     char old[2][WIDTH] = {{0}};
-    int previous = -1, color = -1, shown = -1;
+    int previous = -1, color = -1, shown = -1, speed = -1, automatic = 0;
+    int64_t alarm_at = 0;
     dark_at = now() + timeout * 1000;
     rotate_at = now() + interval * 1000;
     while (!stopping) {
         int64_t t = now();
         if (interval && t >= rotate_at) {
-            page = (page + 1) % PAGES;
+            step(1);
             rotate_at = t + interval * 1000;
             refresh_at = 0;
         }
-        if (timeout && t >= dark_at) light = 0;
+        if (mode) light = mode == 1;
+        else if (timeout && t >= dark_at) light = 0;
+        if (led == 3 && t >= alarm_at) {
+            long alarm = number(FAN_ALARM);
+            automatic = alarm == 0 ? 1 : alarm == 1 ? 2 : 0;
+            alarm_at = t + 2000;
+        }
         if (test_led && t >= test_until) test_led = 0;
-        int next_color = test_led ? test_led : led;
-        if (light != previous || color != next_color) {
+        int next_color = test_led ? test_led : led == 3 ? automatic : led;
+        int next_speed = test_led || !next_color ? 0 : blink;
+        if (light != previous || color != next_color || speed != next_speed) {
             int wanted = light;
-            if (lights(next_color, wanted)) return 1;
+            if (lights(next_color, next_speed, wanted)) return 1;
+            speed = next_speed;
             color = next_color;
             previous = wanted;
         }
@@ -345,7 +382,7 @@ static int run(void)
                 if (verbose) fprintf(stderr, "%d |%.*s|\n", j+1, WIDTH, line);
             }
         }
-        if (client >= 0) panel_reply(old, shown, color, previous);
+        if (client >= 0) panel_reply(old, shown, color, previous, speed);
         if (stopping || !refresh_at) continue;
         struct pollfd fds[] = {{fd, POLLIN, 0}, {listener, POLLIN, 0}};
         int count = poll(fds, 2, 200);
@@ -373,18 +410,25 @@ int main(int argc, char **argv)
     if (argc == 3 && !strcmp(argv[1], "--panel")) return panel_client(argv[2]);
     const char *device = "/dev/ttyS1";
     int opt;
-    while ((opt = getopt(argc, argv, "d:t:r:w:l:g:v")) != -1) {
+    while ((opt = getopt(argc, argv, "d:t:r:w:l:g:b:m:p:v")) != -1) {
         switch (opt) {
         case 'd': device = optarg; break;
         case 't': timeout = seconds(optarg, 86400); break;
         case 'r': interval = seconds(optarg, 86400); break;
         case 'w': wan = optarg; break;
         case 'l': lan = optarg; break;
-        case 'g': led = seconds(optarg, 1); break;
+        case 'g': led = seconds(optarg, 3); break;
+        case 'b':
+            blink = seconds(optarg, 100);
+            if (blink && blink != 25 && blink != 100) return 2;
+            break;
+        case 'm': mode = seconds(optarg, 2); break;
+        case 'p': if (set_pages(optarg)) return 2; break;
         case 'v': verbose = 1; break;
         default: return 2;
         }
     }
+    if (mode) timeout = 0;
     if (optind != argc || (strcmp(device, "/dev/ttyS1") && strncmp(device, "/dev/pts/", 9)))
         return 2;
     struct termios saved, raw;
@@ -416,7 +460,7 @@ int main(int argc, char **argv)
         result = run();
         if (client >= 0) close(client);
         if (listener >= 0) { close(listener); unlink(addr.sun_path); }
-        if (lights(0, 0)) result = 1;
+        if (lights(0, 0, 0)) result = 1;
     }
     if (tcsetattr(fd, TCSANOW, &saved)) { perror("restore"); result = 1; }
     close(fd);

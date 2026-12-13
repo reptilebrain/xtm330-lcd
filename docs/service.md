@@ -59,11 +59,22 @@ Edit section `main` in `/etc/config/xtm330-lcd` and restart the service.
 | --- | --- | --- | --- |
 | backlight_timeout | -t | 30 | Seconds since launch or last press. 0 keeps the light on. |
 | rotate_interval | -r | 10 | Seconds per page. 0 selects manual navigation. |
-| green_led | -g | 0 | 1 selects steady green while running. No health alarms. |
+| light_mode | -m | 0 | 0 timed, 1 locked on, 2 locked off |
+| led_mode | -g | legacy green_led | 0 off, 1 green, 2 red, 3 automatic Fan 1 alarm |
+| led_blink | -b | 0 | 0 steady, 25 fast, 100 slow |
+| page1 through page4 | -p | 0123 | Concatenated page IDs. A dash skips a slot. |
 | wan_device | -w | port0 | Linux device name for WAN IPv4 |
 | lan_device | -l | br-lan | Linux device name for LAN IPv4 |
 
-Both timers accept 0 to 86400 seconds. Manual navigation pauses rotation for
+Page IDs are 0 Home, 1 Cooling, 2 Network and 3 System. Use one to
+four distinct IDs. For example, 31-- cycles between System and Cooling.
+The daemon rejects repeated pages and empty selections.
+Automatic LED mode samples fan1_alarm every two seconds. Zero gives
+green, one gives red and missing or invalid data leaves the LED off.
+The panel API reports mode (backlight policy) and blink (active hardware
+interval). An LED test temporarily overrides the color and blink pattern.
+
+Both timers accept 0 to 86400 seconds. In timed mode, manual navigation pauses rotation for
 the longer of the two timers. Presses take effect immediately, releases are
 ignored. The LCD continues to update when dark.
 
