@@ -5,105 +5,53 @@
 ![Tested on OpenWrt 25.12.5](https://img.shields.io/badge/OpenWrt-25.12.5-0072bc?logo=openwrt&logoColor=white)
 [![MIT License](https://img.shields.io/badge/license-MIT-238636)](LICENSE)
 
-[Build, install and remove the OpenWrt APK](packaging/README.md)
+Use the two-line LCD and four arrow keys on a **WatchGuard XTM 330** to check OpenWrt
+status directly at the rack. The service runs independently of LuCI and the fan controller.
 
-LCD service for the **WatchGuard XTM 330 (NC5AE7)** running OpenWrt.
-The C daemon drives both display rows, reads the arrow keys and controls
-the backlight. Includes a procd init script, UCI settings and offline tests.
-On one XTM 330 running OpenWrt 25.12.5, the installed service started
-under procd and all four physical arrow keys worked. Startup at boot
-was enabled but has not been tested with a reboot.
+![Virtual front panel showing two temperature readings and fan speed on the LCD](docs/images/panel.png)
 
-**[Build, try and install](docs/service.md)** · Press Right to open the main
-menu. Up and Down browse, Right selects and Left goes back. The daemon
-restores the previous status page after 30 seconds of menu inactivity.
+*The optional LuCI front panel shows the Cooling page with sample readings.*
 
-| Page | Live data |
+## Key features
+
+- Rotate through Home, Cooling, Network and System, or browse a custom menu.
+- Set the backlight timeout and control the separate Arm/Disarm indicator.
+- Mirror the physical display in LuCI through a private local socket.
+
+## Supported hardware and requirements
+
+Tested on one XTM 330 (NC5AE7) with OpenWrt 25.12.5 and a Lanner 20×2 panel.
+The PowerPC daemon uses musl, procd and UCI. Cooling readings need the W83793 driver.
+Reserve **/dev/ttyS1** for the panel and leave the **/dev/ttyS0** console alone.
+
+## Quick installation
+
+1. On x86-64 Linux, [check the prerequisites](docs/service.md#build-and-test) and run `make test`.
+2. Run `./tools/build-openwrt.sh "$HOME/.cache/xtm330-lcd"` to build the PowerPC binary.
+3. [Try the display and install the service](docs/service.md#temporary-test) from `build/openwrt`. Press **Right** on a status page to open the menu.
+
+[OpenWrt APK build and migration notes](docs/packaging.md) cover the separate packaging work and its test limits.
+
+## Documentation
+
+| Guide | What it covers |
 | --- | --- |
-| Home | Model and OpenWrt version |
-| Cooling | Two temperatures, fan RPM and PWM duty |
-| Network | WAN and LAN IPv4 addresses |
-| System | CPU usage, RAM usage and uptime |
+| [User guide](docs/user-guide.md) | Navigate, change settings and troubleshoot the panel |
+| [Service guide](docs/service.md) | Build, install, configure UCI and call the local API |
+| [Wire protocol](docs/protocol.md) | UART settings, frame checks, key reports and lights |
+| [Hardware test report](docs/test-report.md) | Observations, firmware revisions and open questions |
+| [Sources](docs/sources.md) | WatchGuard references and comparison hardware |
+| [Contributing](CONTRIBUTING.md) | Run local checks and submit changes |
 
-Pages rotate every 10 seconds. A key press lights the display and keeps
-the selected page visible for 30 seconds. The indicator defaults to off.
-The service only reads fan sensors and leaves fan control to the existing driver.
+## Related projects
 
-[User guide](docs/user-guide.md) · [Hardware test report](docs/test-report.md)
+- [luci-app-xtm330](https://github.com/reptilebrain/luci-app-xtm330) displays live readings and provides optional controls in LuCI.
+- [xtm330-fan-control](https://github.com/reptilebrain/xtm330-fan-control) programs the W83793 fan curve for Fan 1.
 
-## What works
+## License
 
-| Function | Interface |
-| --- | --- |
-| Two rows of 20 characters | Send 20 ASCII bytes with `0x07` or `0x08` |
-| Four arrow keys | Listen for `0x80` press and release reports |
-| Yellow-green LCD backlight | Third data byte of `0x20`, use 0 or 1 |
-| Separate indicator left of the LCD | First byte selects off, green or red. Second byte controls blinking. |
+[MIT](LICENSE)
 
-**To turn both lights off**, send the complete frame `20 03 00 64 00 1E 88`.
-Setting only the last data byte to zero leaves the selected indicator active.
-The LCD text remains readable with ambient light.
-
-## Start here
-
-1. Read the [wire protocol and annotated examples](docs/protocol.md).
-2. Run `python3 tools/frames.py` on a workstation to validate captured frames
-   and print example packets. Only the Python standard library is required.
-   The checker never opens a serial port.
-3. Compare results with the [bench log](docs/test-report.md) and
-   [source references](docs/sources.md).
-
-The tested UART is **/dev/ttyS1, 19200 baud, 8N1**. Leave the system console
-on `/dev/ttyS0` alone. Contrast control, exact blink timing and compatibility
-with other panel revisions remain open.
-
-## Custom LCD menus
-
-Version 0.8.0 supports custom submenus and two-row screens through
-**System → XTM 330 Menu** in luci-app-xtm330 0.8.0. Upgrade the daemon
-and init script together. Existing installations retain the default menu
-until a custom layout is applied. See the [user guide](docs/user-guide.md)
-and [service configuration](docs/service.md).
-
-## Display settings
-
-With luci-app-xtm330 0.4.0, open **System → XTM 330 LCD** to set page
-order, rotation, backlight policy and Arm/Disarm behavior. Upgrade both
-the binary and init script. Keep the existing UCI file. See the
-[user guide](docs/user-guide.md) for defaults and configuration examples.
-
-## Local front panel API
-
-The running daemon owns the serial port. A local client uses the private
-`/var/run/xtm330-lcd.sock` socket (mode 0600) to query it or send one
-command. Run `xtm330-lcd --panel status` as root to check the connection.
-
-| Argument after `--panel` | Effect |
-| --- | --- |
-| status | Read JSON without waking the LCD |
-| up, down | Previous or next status page or menu item |
-| right | Open the main menu or select the highlighted item |
-| left | Back one level. On a status page, wake without changing pages. |
-| on, off | Wake or darken the backlight in automatic mode |
-| green, red | Test the separate indicator for five seconds |
-| reset | End the indicator test and restore the configured mode |
-
-The v0.7.0 reply adds menu (current group), selection (highlighted
-item) and detail (1 for an open detail screen). Outside the menu both
-strings are empty. The page field retains the underlying status page.
-Only arrow presses reset menu inactivity. LuCI sends the same four
-navigation events as the physical keypad.
-
-The two rows describe the last acknowledged screen. Light and LED values
-reflect commands acknowledged by the panel. They cannot detect a failed
-lamp. Key codes are 1 (up), 2 (down), 4 (left) and 8 (right). A zero key
-means no recent input. While a key is shown, remote is 1 for a client
-command and 0 for a physical button.
-
-[luci-app-xtm330](https://github.com/reptilebrain/luci-app-xtm330) uses
-this interface from version 0.3.0. Restart the service after upgrading the
-binary. Run `make test` to exercise the socket with a simulated serial panel.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the pull request workflow.
+<!-- tools/frames.py checks the lights-off fixture here. See docs/protocol.md for the wire format.
+20 03 00 64 00 1E 88
+-->
