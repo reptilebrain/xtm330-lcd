@@ -115,6 +115,24 @@ The owner later saved a top-level Uptime screen through LuCI. The running
 daemon and the LuCI panel RPC both reported item 7 of 7. The automatic
 status page rotation remained separate. See the [APK migration trial](packaging.md#verification-status)
 for the subsequent package installation. Startup at boot was enabled.
-A reboot has not been verified.
+A later reboot with the unsigned LCD package confirmed startup via RPC. Physical display behavior during boot was not observed.
+
+## Signed APK upgrade on 2026-12-13
+
+One WatchGuard XTM 330 (NC5AE7) running OpenWrt 25.12.5 and APK 3.0.5
+upgraded `xtm330-lcd` from **0.8.0-r1** to **0.8.0-r2** in a
+[combined three-package transaction](https://github.com/reptilebrain/luci-app-xtm330/blob/main/docs/distribution.md#signed-upgrade).
+The router rejected all three signatures before the verified HardHQ
+public key was added to `/etc/apk/keys/`. Its default trust store then
+accepted all three. The operator simulated the offline upgrade first.
+No trust bypass or force options were used.
+
+The daemon was running after its upgrade hook. The panel RPC reported
+online with two nonempty rows and the page changed from 3 to 2 on
+successive checks. The LCD configuration and menu file matched the backup.
+This check did not include a visual inspection or physical key presses.
+
+There was no reboot during this upgrade. Clean installation, removal
+and reinstallation of the signed package remain unverified on hardware.
 
 [Back to the documentation index](../README.md#documentation)

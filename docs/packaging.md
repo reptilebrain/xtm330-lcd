@@ -8,6 +8,14 @@ build and an attended firmware upgrade are separate workflows.
 
 ## Verification status
 
+The [signed upgrade from 0.8.0-r1 to 0.8.0-r2](test-report.md#signed-apk-upgrade-on-2026-12-13)
+passed on one NC5AE7 with the verified HardHQ public key installed
+in the default APK trust store. The temporary key directory procedure
+below was tested in the SDK. It was not the method used on the router.
+The signed packages were upgraded together, without a reboot.
+
+### Original migration
+
 On 13 December 2026, one NC5AE7 running OpenWrt 25.12.5 (APK 3.0.5)
 was migrated from manual copies of all three projects. The operator backed
 up the configuration, program files, boot links and saved settings, verified
@@ -19,18 +27,17 @@ files. All 26 installed package files matched their hashes.
 The LCD service reported online. The menu and settings file was unchanged.
 The restart reported an already stopped service before starting.
 
-All three services were enabled. The router was not rebooted. Removal
+All three services were enabled. The router was not rebooted during migration. Removal
 was simulated on the router. A clean installation, in-place APK upgrade,
-actual removal, reinstall, signed feed and firmware upgrade have not been
-verified on hardware. The installation and removal examples below are for supervised testing only. As an alternative, use the [manual installation guide](service.md) for a fresh setup.
+actual removal, reinstall, signed feed and firmware upgrade were not
+verified during that trial. The installation and removal examples below are for supervised testing only. As an alternative, use the [manual installation guide](service.md) for a fresh setup.
 
 ## Download and verify
 
 **[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r2)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/xtm330-lcd-0.8.0-r2.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r2/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r2)
 
 Save the APK, its SHA-256 file and the public PEM from **the same release**.
-This signed revision has been tested with the SDK only. Older unsigned
-releases and unsigned CI artifacts cannot pass these signature checks.
+Older unsigned releases and unsigned CI artifacts cannot pass these signature checks.
 
 Confirm the SHA-256 of the exact PEM file over a separate trusted channel
 before using it. A fingerprint served alongside the download alone cannot
@@ -49,7 +56,7 @@ test "$(sha256sum xtm330-lcd-0.8.0-r2.apk)" = "$(cat xtm330-lcd-0.8.0-r2.apk.sha
 apk --keys-dir "$keys" verify ./xtm330-lcd-0.8.0-r2.apk
 ```
 
-The [hardware test](#verification-status) covered migration on one device with LuCI 0.8.0-r2, LCD 0.8.0-r1 and fan 0.1.0-r1. For an existing manual installation, [review the migration precautions](#existing-manual-installations) before making changes. For a supervised package trial, follow the [clean-device procedure](#clean-device-trial-unverified). The manual guide above remains an alternative for a fresh setup. Keep the APK and checksum off the router for recovery.
+The [original hardware test](#original-migration) covered migration on one device with LuCI 0.8.0-r2, LCD 0.8.0-r1 and fan 0.1.0-r1. For an existing manual installation, [review the migration precautions](#existing-manual-installations) before making changes. For a supervised package trial, follow the [clean-device procedure](#clean-device-trial-unverified). The manual guide above remains an alternative for a fresh setup. Keep the APK and checksum off the router for recovery.
 
 ## Build and verify
 
