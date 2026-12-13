@@ -8,12 +8,17 @@ build and an attended firmware upgrade are separate workflows.
 
 ## Verification status
 
+On one XTM 330, [hardware checks](test-report.md#published-apks-on-2026-12-13) covered
+0.8.0-r3 running without the other two packages and a separate reboot
+with all three GitHub Release APKs installed. All 17 configuration files
+matched the backup after reboot. Clean installation and boot with only
+one package remain untested.
+
 The [reinstallation test](test-report.md#direct-start-on-reinstallation) used a locally
 signed 0.8.0-r3 candidate on one XTM 330. The service started without
 the missing-service warning. The release APK has the same installed file
 hashes and package scripts, but a different archive checksum. Use the
-checksum supplied with the release. The published archive itself has
-not been tested on hardware.
+checksum supplied with the release. The published APK was installed in the later test above.
 
 ### Earlier signed release
 
