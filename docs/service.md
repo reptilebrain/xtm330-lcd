@@ -51,6 +51,31 @@ on the router for startup at boot. To undo, run
 `/etc/init.d/xtm330-lcd disable` and `/etc/init.d/xtm330-lcd stop`.
 This is a manual installation. Recheck the binary after firmware upgrades.
 
+## Custom menu format
+
+Upgrade both the binary and init script while the service is stopped.
+Preserve /etc/config/xtm330-lcd. The init script passes the optional
+`main.menu_tree` string as one argument to `-M`. A missing or empty option
+selects the built-in menu. Invalid custom trees fall back to that menu
+without rewriting UCI.
+
+Records appear in depth-first order, separated by semicolons. Use
+`depth|name` for a submenu and `depth|name|row1|row2` for a screen.
+Depth starts at 0 and ends at 3. Only submenus may have children, and
+each must have at least one. Allow 1–48 records, at most 3072 bytes.
+Names allow 1–13 characters for submenus and 1–18 for screens.
+Use printable ASCII excluding double quotes, backslashes, semicolons
+and vertical bars. Prefix literal rows with `=` followed by up to 20
+characters. Numeric row IDs select built-in data, for example 22 for
+CPU usage and 30 for Fan 1 RPM.
+
+Validate a two-screen submenu without opening the serial device or
+changing settings. Exit code 0 means valid and 2 means invalid.
+
+```sh
+xtm330-lcd --check-menu '0|Health;1|Load and fan|22|30;1|Location|=Rack A|=Shelf 4'
+```
+
 ## Settings
 
 Edit section `main` in `/etc/config/xtm330-lcd` and restart the service.

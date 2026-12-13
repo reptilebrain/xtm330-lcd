@@ -50,6 +50,14 @@ The tested UART is **/dev/ttyS1, 19200 baud, 8N1**. Leave the system console
 on `/dev/ttyS0` alone. Contrast control, exact blink timing and compatibility
 with other panel revisions remain open.
 
+## Custom LCD menus
+
+Version 0.8.0 supports custom submenus and two-row screens through
+**System → XTM 330 Menu** in luci-app-xtm330 0.8.0. Upgrade the daemon
+and init script together. Existing installations retain the default menu
+until a custom layout is applied. See the [user guide](docs/user-guide.md)
+and [service configuration](docs/service.md).
+
 ## Display settings
 
 With luci-app-xtm330 0.4.0, open **System → XTM 330 LCD** to set page

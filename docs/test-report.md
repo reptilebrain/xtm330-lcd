@@ -94,3 +94,16 @@ followed by live RX and TX rates. The installed binary matched the PowerPC
 build and the UCI file remained byte-for-byte unchanged. These checks used
 the acknowledged panel rows. They do not verify physical key travel or
 optical output.
+
+## Custom menu editor (0.8.0, 2026-12-13)
+
+Native simulations covered navigation, custom rows, four levels and
+fallback for invalid trees. The LuCI tests checked all 42 row presets
+against the native parser. A separate UCI configuration in RAM on the
+XTM 330 round-tripped a sample tree that the PowerPC binary accepted.
+
+After upgrading the daemon and init script, the service was running and
+enabled. The panel reported online and the existing configuration checksum
+matched its backup. LuCI registered the editor and served both static files.
+Browser preview tests used simulated settings. Applying a custom menu
+through an authenticated session was left for the owner to test.

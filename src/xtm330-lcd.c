@@ -99,29 +99,82 @@ enum item {
     PORT0, PORT1, PORT2, PORT3, PORT4, PORT5, PORT6
 };
 
-struct entry { const char *name; int first, last, parent; };
-#define LEAF(label, group) { label, 0, 0, group }
-static const struct entry tree[] = {
-    [ROOT] = {"Main menu", OVERVIEW, ABOUT, ROOT},
-    [OVERVIEW] = LEAF("Overview", ROOT),
-    [NETWORK] = {"Network", WAN, TRAFFIC, ROOT},
-    [SYSTEM] = {"System", CPU, STORAGE, ROOT},
-    [COOLING] = {"Cooling", TEMPS, PWM, ROOT},
-    [DISPLAY] = {"Display", BACKLIGHT, STATUS_LED, ROOT},
-    [ABOUT] = LEAF("About", ROOT),
-    [WAN] = LEAF("WAN", NETWORK), [LAN] = LEAF("LAN", NETWORK),
-    [PORTS] = {"Ports", PORT0, PORT6, NETWORK},
-    [TRAFFIC] = LEAF("WAN traffic", NETWORK),
-    [CPU] = LEAF("CPU & RAM", SYSTEM), [UPTIME] = LEAF("Uptime", SYSTEM),
-    [STORAGE] = LEAF("Storage", SYSTEM),
-    [TEMPS] = LEAF("Temperatures", COOLING), [FAN] = LEAF("Fan speed", COOLING),
-    [PWM] = LEAF("PWM", COOLING), [BACKLIGHT] = LEAF("Backlight", DISPLAY),
-    [ROTATION] = LEAF("Rotation", DISPLAY), [STATUS_LED] = LEAF("Status LED", DISPLAY),
-    [PORT0] = LEAF("Port 0", PORTS), [PORT1] = LEAF("Port 1", PORTS),
-    [PORT2] = LEAF("Port 2", PORTS), [PORT3] = LEAF("Port 3", PORTS),
-    [PORT4] = LEAF("Port 4", PORTS), [PORT5] = LEAF("Port 5", PORTS),
-    [PORT6] = LEAF("Port 6", PORTS)
+/* Row IDs are twice the original item number, plus one for its second line.
+ * Labels and literals are data only. No path, command or printf format comes
+ * from the saved menu. */
+#define MAX_ITEMS 48
+#define LEVELS 4
+#define MENU_BYTES 3072
+static const char default_menu[] =
+    "0|Overview|2|3;0|Network;1|WAN|14|15;1|LAN|16|17;1|Ports;2|Port 0|40|41;2|Port 1|42|43;2|Port 2|44|45;2|Port 3|46|47;2|Port 4|48|49;2|Port 5|50|51;2|Port 6|52|53;1|WAN traffic|20|21;0|System;1|CPU & RAM|22|23;1|Uptime|24|25;1|Storage|26|27;0|Cooling;1|Temperatures|28|29;1|Fan speed|30|31;1|PWM|32|33;0|Display;1|Backlight|34|35;1|Rotation|36|37;1|Status LED|38|39;0|About|12|13";
+struct entry {
+    const char *name, *text[2];
+    int row[2], parent, first, last, prev, next, count, ordinal;
 };
+static struct entry tree[MAX_ITEMS+1];
+static char menu_data[MENU_BYTES+1];
+
+static int safe_text(const char *s, size_t limit)
+{
+    if (!s || strlen(s) > limit) return 0;
+    for (; *s; s++)
+        if (*s < 32 || *s > 126 || strchr("\"\\;|", *s)) return 0;
+    return 1;
+}
+
+static int row_spec(struct entry *item, int i, const char *s)
+{
+    if (!s) return 0;
+    if (*s == '=') {
+        item->text[i] = s+1;
+        return safe_text(s+1, WIDTH);
+    }
+    if (!*s || strlen(s) > 2 || strspn(s,"0123456789") != strlen(s)) return 0;
+    int id = atoi(s), source = id/2;
+    if (source < OVERVIEW || source > PORT6 || source == NETWORK ||
+        source == SYSTEM || source == COOLING || source == DISPLAY || source == PORTS)
+        return 0;
+    item->row[i] = id;
+    return 1;
+}
+
+static int load_menu(const char *spec)
+{
+    if (!spec || !*spec || strlen(spec) > MENU_BYTES) return 0;
+    memset(tree, 0, sizeof(tree));
+    tree[ROOT].name = "Main menu";
+    strcpy(menu_data, spec);
+    int parents[LEVELS+1] = {0}, count = 0, max_depth = 0;
+    char *rest = menu_data, *record;
+    while ((record = strsep(&rest, ";"))) {
+        char *depth = strsep(&record, "|"), *name = strsep(&record, "|");
+        if (strlen(depth) != 1 || *depth < '0' || *depth >= '0'+LEVELS ||
+            !safe_text(name, 18) || !name[strspn(name, " ")] || count >= MAX_ITEMS) return 0;
+        int level = *depth-'0';
+        if (level > max_depth) return 0;
+        int id = ++count;
+        struct entry *item = &tree[id], *parent = &tree[parents[level]];
+        item->name = name;
+        item->parent = parents[level];
+        item->ordinal = ++parent->count;
+        if (parent->last) tree[parent->last].next = id;
+        else parent->first = id;
+        item->prev = parent->last;
+        parent->last = id;
+        max_depth = level;
+        if (!record) {
+            if (level == LEVELS-1 || strlen(name) > 13) return 0;
+            parents[++max_depth] = id;
+        } else {
+            for (int i=0; i<2; i++)
+                if (!row_spec(item, i, strsep(&record, "|"))) return 0;
+            if (record) return 0;
+        }
+    }
+    for (int i=1; i<=count; i++)
+        if (!tree[i].first && !tree[i].row[0] && !tree[i].text[0]) return 0;
+    return count > 0;
+}
 
 static int in_menu, cursor, detail;
 static int64_t traffic_at;
@@ -130,7 +183,7 @@ static void navigate(int k)
     if (!in_menu) {
         if (k == 8) {
             in_menu = 1;
-            cursor = OVERVIEW;
+            cursor = tree[ROOT].first;
             detail = 0;
         } else if (k != 4) {
             step(k == 1 ? -1 : 1);
@@ -146,12 +199,11 @@ static void navigate(int k)
         if (tree[cursor].first) cursor = tree[cursor].first;
         else detail = 1;
     } else {
-        cursor += k == 1 ? -1 : 1;
-        if (cursor > tree[group].last) cursor = tree[group].first;
-        if (cursor < tree[group].first) cursor = tree[group].last;
+        int next = k == 1 ? tree[cursor].prev : tree[cursor].next;
+        cursor = next ? next : (k == 1 ? tree[group].last : tree[group].first);
         if (tree[cursor].first) detail = 0;
     }
-    if (!detail || cursor != TRAFFIC) traffic_at = 0;
+    if (!detail || (tree[cursor].row[0]/2 != TRAFFIC && tree[cursor].row[1]/2 != TRAFFIC)) traffic_at = 0;
 }
 
 static void key(unsigned char k, int remote)
@@ -339,17 +391,15 @@ static void port_info(int n, char a[80], char b[80])
     else strcpy(b, "Link up");
 }
 
-static void menu_rows(char a[80], char b[80], const char *cpu, const char *ram)
+static void source_rows(int source, char a[80], char b[80], const char *cpu, const char *ram)
 {
-    const struct entry *item = &tree[cursor], *group = &tree[item->parent];
-    if (!detail) {
-        snprintf(a, 80, "%s  %d/%d", group->name, cursor-group->first+1, group->last-group->first+1);
-        snprintf(b, 80, "> %s", item->name);
-        return;
-    }
-    strcpy(a, item->name);
+    static const char *const titles[] = {
+        [OVERVIEW]="Overview", [WAN]="WAN", [LAN]="LAN", [UPTIME]="Uptime",
+        [FAN]="Fan speed", [BACKLIGHT]="Backlight", [ROTATION]="Rotation", [STATUS_LED]="Status LED"
+    };
+    strcpy(a, source <= STATUS_LED && titles[source] ? titles[source] : "--");
     strcpy(b, "Unavailable");
-    switch (cursor) {
+    switch (source) {
     case OVERVIEW: {
         long t5 = number(SENSOR "temp5_input"), t6 = number(SENSOR "temp6_input");
         long rpm = number(SENSOR "fan1_input");
@@ -358,8 +408,8 @@ static void menu_rows(char a[80], char b[80], const char *cpu, const char *ram)
         break;
     }
     case WAN: case LAN:
-        snprintf(a, 80, "%s %.15s", item->name, cursor == WAN ? wan : lan);
-        address(cursor == WAN ? wan : lan, b);
+        snprintf(a, 80, "%s %.15s", titles[source], source == WAN ? wan : lan);
+        address(source == WAN ? wan : lan, b);
         break;
     case TRAFFIC: traffic(a, b); break;
     case CPU:
@@ -417,9 +467,31 @@ static void menu_rows(char a[80], char b[80], const char *cpu, const char *ram)
     }
     case ABOUT:
         strcpy(a, "WatchGuard XTM 330");
-        strcpy(b, "xtm330-lcd v0.7.0");
+        strcpy(b, "xtm330-lcd v0.8.0");
         break;
-    default: port_info(cursor-PORT0, a, b); break;
+    default: port_info(source-PORT0, a, b); break;
+    }
+}
+
+static void menu_rows(char a[80], char b[80], const char *cpu, const char *ram)
+{
+    const struct entry *item = &tree[cursor], *group = &tree[item->parent];
+    if (!detail) {
+        snprintf(a, 80, "%s  %d/%d", group->name, item->ordinal, group->count);
+        snprintf(b, 80, "> %s", item->name);
+        return;
+    }
+    char values[2][80], *out[] = {a,b};
+    int cached = -1;
+    for (int i=0; i<2; i++) {
+        if (item->text[i]) {
+            strcpy(out[i], item->text[i]);
+            continue;
+        }
+        int source = item->row[i]/2;
+        if (source != cached) source_rows(source, values[0], values[1], cpu, ram);
+        cached = source;
+        strcpy(out[i], values[item->row[i]%2]);
     }
 }
 
@@ -627,10 +699,12 @@ static int seconds(const char *s, int max)
 
 int main(int argc, char **argv)
 {
+    if (argc == 3 && !strcmp(argv[1], "--check-menu")) return load_menu(argv[2]) ? 0 : 2;
     if (argc == 3 && !strcmp(argv[1], "--panel")) return panel_client(argv[2]);
     const char *device = "/dev/ttyS1";
+    const char *spec = default_menu;
     int opt;
-    while ((opt = getopt(argc, argv, "d:t:r:w:l:g:b:m:p:v")) != -1) {
+    while ((opt = getopt(argc, argv, "d:t:r:w:l:g:b:m:p:M:v")) != -1) {
         switch (opt) {
         case 'd': device = optarg; break;
         case 't': timeout = seconds(optarg, 86400); break;
@@ -644,11 +718,16 @@ int main(int argc, char **argv)
             break;
         case 'm': mode = seconds(optarg, 2); break;
         case 'p': if (set_pages(optarg)) return 2; break;
+        case 'M': spec = *optarg ? optarg : default_menu; break;
         case 'v': verbose = 1; break;
         default: return 2;
         }
     }
     if (mode) timeout = 0;
+    if (!load_menu(spec)) {
+        fprintf(stderr, "Invalid LCD menu, using built-in menu\n");
+        if (!load_menu(default_menu)) return 2;
+    }
     if (optind != argc || (strcmp(device, "/dev/ttyS1") && strncmp(device, "/dev/pts/", 9)))
         return 2;
     struct termios saved, raw;

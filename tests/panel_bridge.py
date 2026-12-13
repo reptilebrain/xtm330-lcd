@@ -169,4 +169,44 @@ with tempfile.TemporaryDirectory() as tmp:
             thread.join(timeout=1)
             os.close(master)
             os.close(slave)
+    custom = "0|Rack;1|Health;2|Stats;3|My screen|22|31;3|Text|=Rack 01|=Hello;0|Other|12|13"
+    for bad in ["","0|Empty","0|A|2|3;1|B|2|3","1|A|2|3","0|A|2|99",
+                "0|A|4|3","0|A|=123456789012345678901|2","0|A|2|3|4",
+                "0|A;1|B;2|C;3|D;4|E|2|3","0|A|2|3;"*48+"0|B|2|3",
+                "0|Bad\"name|2|3","0|   |2|3"]:
+        assert subprocess.call([exe,"--check-menu",bad]) == 2, bad
+    assert subprocess.call([exe,"--check-menu",custom]) == 0
+    for spec in (custom, "0|Empty"):
+        master, slave = pty.openpty()
+        rows = ["",""]
+        proc = subprocess.Popen([exe,"-d",os.ttyname(slave),"-M",spec,"-r","0"])
+        thread = threading.Thread(target=emulate)
+        thread.start()
+        try:
+            for i in range(50):
+                if path.exists() and rows[1]:
+                    break
+                time.sleep(.02)
+            s = call("right")
+            if spec == custom:
+                assert s["selection"] == "Rack"
+                assert call("up")["selection"] == "Other"
+                assert call("down")["selection"] == "Rack"
+                for name in ("Health","Stats","My screen"):
+                    assert call("right")["selection"] == name
+                s = call("right")
+                assert s["rows"][0].startswith("CPU ") and s["rows"][1].startswith("Alarm ")
+                assert [line.rstrip() for line in call("down")["rows"]] == ["Rack 01","Hello"]
+                for name in ("Text","Stats","Health","Rack"):
+                    assert call("left")["selection"] == name
+                assert not call("left")["menu"]
+            else:
+                assert s["selection"] == "Overview"
+            assert not errors, errors
+        finally:
+            proc.terminate()
+            proc.wait(timeout=4)
+            thread.join(timeout=1)
+            os.close(master)
+            os.close(slave)
     print("Panel control socket and serial simulation passed")

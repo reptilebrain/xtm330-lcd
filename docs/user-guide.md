@@ -37,6 +37,19 @@ Sampling. Missing counters show Unavailable. Port numbers correspond to
 Linux port0 through port6. Changing the rotation order or hiding a status
 page leaves the menu intact. Edit persistent settings in **System → XTM 330 LCD**.
 
+## Build a custom screen
+
+In **System → XTM 330 Menu**, click **+ Screen** and name it **Load and fan**.
+Choose **CPU usage** for the first row and **Fan 1 RPM** for the second.
+Move the screen to the top of the main menu. Try the arrows in **Preview**
+to check the layout with sample data. This leaves the real display alone.
+
+Choose **Save & Apply**. Once the service restarts, press Right twice from
+a status page to open the new first screen with live readings. Left returns
+to the menu. The automatic status rotation is independent of your menu.
+To remove all customizations to the menu, choose **Restore defaults** and
+then **Save & Apply**.
+
 ## Display pages
 
 | Page | Readings |

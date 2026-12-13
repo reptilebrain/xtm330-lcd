@@ -4,7 +4,7 @@ START=98
 STOP=10
 
 start_service() {
-	local timeout interval green wan lan led blink mode p1 p2 p3 p4
+	local timeout interval green wan lan led blink mode p1 p2 p3 p4 menu
 	[ -c /dev/ttyS1 ] || return 1
 	grep -q 'WatchGuard XTM 330' /tmp/sysinfo/model || return 1
 	config_load xtm330-lcd
@@ -18,10 +18,12 @@ start_service() {
 	config_get p2 main page2 1
 	config_get p3 main page3 2
 	config_get p4 main page4 3
+	config_get menu main menu_tree
 	config_get wan main wan_device port0
 	config_get lan main lan_device br-lan
 	procd_open_instance
 	procd_set_param command /usr/sbin/xtm330-lcd -t "$timeout" -r "$interval" -g "$led" -b "$blink" -m "$mode" -p "$p1$p2$p3$p4" -w "$wan" -l "$lan"
+	[ -z "$menu" ] || procd_append_param command -M "$menu"
 	procd_set_param respawn 3600 5 3
 	procd_set_param stderr 1
 	procd_close_instance
