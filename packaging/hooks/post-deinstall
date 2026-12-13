@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+[ "${IPKG_NO_SCRIPT:-}" != 1 ] && [ -z "${IPKG_INSTROOT:-}" ] || exit 0
+rm -f /tmp/luci-indexcache.*

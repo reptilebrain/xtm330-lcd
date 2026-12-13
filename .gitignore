@@ -1,3 +1,5 @@
 /xtm330-lcd
 /build/
 __pycache__/
+
+/dist/

@@ -1,5 +1,17 @@
 # Wire protocol
 
+The C daemon sends 20 ASCII bytes with `0x07` or `0x08` for the two display
+rows. All four keys use `0x80` press and release reports. The separate
+Arm/Disarm indicator and yellow-green backlight share command `0x20`.
+
+## Checking frames offline
+
+From the repository root run `python3 tools/frames.py` to validate captured
+frames and print example packets. The checker uses only the Python standard
+library and never opens a serial port. Compare the [test report](test-report.md)
+with the [source references](sources.md). For normal operation use the
+[local API](service.md#local-front-panel-api) while the daemon owns the port.
+
 ## Transport
 
 The tested panel returned `Lanner_09A_080717-  ` (two trailing spaces).
@@ -93,3 +105,12 @@ both outputs. Keep the desired state of the other output when changing one.
 The response type is **0x20**, not the usual command OR 0x40. Its CRC is
 valid. The same response occurred for each setting. It does not report
 the actual light levels. Physical observation distinguished the outputs.
+
+
+To turn both lights off, the complete frame in hexadecimal is
+**20 03 00 64 00 1E 88**. Setting only the last data byte to zero leaves
+the selected indicator active. The LCD text remains readable in ambient light.
+Contrast control, exact blink timing and compatibility with other panel
+revisions remain open.
+
+[Back to the documentation index](../README.md#documentation)
