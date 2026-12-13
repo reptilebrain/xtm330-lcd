@@ -26,11 +26,15 @@ Reserve **/dev/ttyS1** for the panel and leave the **/dev/ttyS0** console alone.
 
 ## Quick installation
 
+**[Download OpenWrt APK (0.8.0-r1)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk)** · [SHA256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r1/xtm330-lcd-0.8.0-r1.apk.sha256) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r1)
+
+Unsigned package for supervised testing on OpenWrt 25.12.5. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+
+### Manual installation
+
 1. On x86-64 Linux, [check the prerequisites](docs/service.md#build-and-test) and run `make test`.
 2. Run `./tools/build-openwrt.sh "$HOME/.cache/xtm330-lcd"` to build the PowerPC binary.
 3. [Try the display and install the service](docs/service.md#temporary-test) from `build/openwrt`. Press **Right** on a status page to open the menu.
-
-[OpenWrt APK build and migration notes](docs/packaging.md) cover the separate packaging work and its test limits.
 
 ## Documentation
 
