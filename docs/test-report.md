@@ -183,4 +183,19 @@ targets and hashes of 17 configuration files, 26 package files and both
 APK public keys matched the backup. This test did not cover standalone
 operation, an authenticated browser session or physical panel checks.
 
+## Direct start on reinstallation
+
+On 2026-12-13, after a verified backup, the operator removed `xtm330-lcd`
+0.8.0-r2 and installed a locally signed 0.8.0-r3 candidate offline on one
+XTM 330 running OpenWrt 25.12.5. Both transactions were simulated first.
+APK accepted the signature with the existing trust store. The install hook
+used `start` instead of `restart`. No missing-service warning appeared.
+APK still warned about missing cached indexes.
+
+Panel RPC reported two populated rows and the page changed from 1 to 3.
+The 17 configuration files, 26 package files, two public keys, startup
+links and active fan curves matched the backup. No reboot, in-place
+upgrade, authenticated browser session or physical panel test was performed.
+The packaged hook also propagated a simulated start failure in host tests.
+
 [Back to the documentation index](../README.md#documentation)

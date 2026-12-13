@@ -9,4 +9,4 @@ fi
 rm -f /tmp/luci-indexcache.*
 service=/etc/init.d/xtm330-lcd
 "$service" enable
-"$service" restart
+"$service" start
