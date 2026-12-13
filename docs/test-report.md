@@ -13,7 +13,7 @@ independently. See the [wire protocol](protocol.md) for exact frames.
 | U-Boot | 2011.03, WatchGuard 334788, 20 January 2012 |
 | Failsafe U-Boot | 2011.03, 7 June 2011, read from the failsafe partition |
 | Panel version | `Lanner_09A_080717-` followed by two spaces |
-| Connection | SSH via segfault, then the local serial port on the router |
+| Connection | SSH jump host, then the local serial port on the router |
 
 Isabel suggested trying ttyS1 at 19200 baud. We completed the investigation
 without opening the chassis or restarting the router. We changed the LCD
