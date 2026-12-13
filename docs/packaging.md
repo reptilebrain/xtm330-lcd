@@ -135,11 +135,18 @@ only when the file is absent. Move the old daemon and init script.
 If installation fails, restore the backed-up files and previous service
 state before rebooting.
 
-## Removal trial (unverified on hardware)
+## Removal and reinstallation
+
+[Hardware test on 2026-12-13](test-report.md#removal-and-reinstallation-on-2026-12-13).
+The other two packages stayed installed. The operator verified the
+same signed APK with the default trust store, simulated both transactions
+and reinstalled offline without rebooting. Keep the verified APK and
+a backup off-device before removal.
 
 Check the planned transaction with `apk del --simulate xtm330-lcd` first.
 Back up user data and stop if the transaction includes unrelated packages.
-The behavior below describes the package hooks and simulation results.
+After reinstalling, check that the service is running even if restart
+reports a missing service during its initial stop step.
 
 ```sh
 apk del xtm330-lcd
