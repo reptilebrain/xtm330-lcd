@@ -26,9 +26,27 @@ Reserve **/dev/ttyS1** for the panel and leave the **/dev/ttyS0** console alone.
 
 ## Quick installation
 
-**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r3)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/xtm330-lcd-0.8.0-r3.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/xtm330-lcd-0.8.0-r3.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r3)
+**Recommended for OpenWrt 25.12.5** · [HardHQ APK repository](https://apk.hardhq.com/)
 
 **Firmware warning.** On this XTM 330, OpenWrt 25.12.6 lost all seven Ethernet ports. [Boot tests and recovery to 25.12.5](docs/test-report.md#boot-and-recovery-on-2026-12-14).
+
+Back up the router first. [Verify the key and add the repository once](docs/packaging.md#install-from-hardhq).
+If you installed files manually, [review migration steps](docs/packaging.md#existing-manual-installations) before proceeding.
+After setup, review the simulation.
+
+```sh
+apk add --simulate xtm330-lcd
+```
+
+If the proposed changes are expected, install the package.
+
+```sh
+apk add xtm330-lcd
+```
+
+**Alternative download from GitHub Releases**
+
+**[Latest release](https://github.com/reptilebrain/xtm330-lcd/releases/latest)** · [Signed APK (0.8.0-r3)](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/xtm330-lcd-0.8.0-r3.apk) · [SHA-256](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/xtm330-lcd-0.8.0-r3.apk.sha256) · [Public key](https://github.com/reptilebrain/xtm330-lcd/releases/download/v0.8.0-r3/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r3)
 
 Verify the HardHQ public key and signature first. [Hardware checks](docs/test-report.md#published-apks-on-2026-12-13) covered 0.8.0-r3 running alone and a reboot with all three published packages installed. The [signed upgrade from 0.8.0-r2 to 0.8.0-r3](docs/test-report.md#individual-signed-upgrade-on-2026-12-13) preserved the autostart setting in the first two trials. Clean installation remains untested. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
 
@@ -43,7 +61,7 @@ Verify the HardHQ public key and signature first. [Hardware checks](docs/test-re
 | Guide | What it covers |
 | --- | --- |
 | [OpenWrt packages](docs/packaging.md) | Verify, install, migrate or remove an APK |
-| [Compatibility and distribution](https://github.com/reptilebrain/luci-app-xtm330/blob/main/docs/distribution.md) | Tested versions, lifecycle checks and proposed signed feed |
+| [Compatibility and distribution](https://github.com/reptilebrain/luci-app-xtm330/blob/main/docs/distribution.md) | Tested versions, lifecycle checks and signed HardHQ repository |
 | [User guide](docs/user-guide.md) | Navigate, change settings and troubleshoot the panel |
 | [Service guide](docs/service.md) | Build, install, configure UCI and call the local API |
 | [Wire protocol](docs/protocol.md) | UART settings, frame checks, key reports and lights |
